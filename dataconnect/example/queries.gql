@@ -1,0 +1,122 @@
+# Smart Harvest — SQL Connect Queries
+
+# ── Farms ─────────────────────────────────────────────────────────────
+query GetFarm($id: UUID!) @auth(level: PUBLIC, insecureReason: "Publicly accessible farm details") {
+  farm(id: $id) {
+    id
+    name
+    locationCoordinates
+    totalAreaSize
+    contactEmail
+  }
+}
+
+query ListFarms @auth(level: PUBLIC, insecureReason: "Publicly accessible list of farms") {
+  farms {
+    id
+    name
+    locationCoordinates
+    totalAreaSize
+    contactEmail
+  }
+}
+
+# ── Zones ─────────────────────────────────────────────────────────────
+query GetZone($id: UUID!) @auth(level: PUBLIC, insecureReason: "Publicly accessible zone data") {
+  zone(id: $id) {
+    id
+    name
+    cropType
+    currentMaturityScore
+    farm {
+      id
+      name
+    }
+  }
+}
+
+query ListZones @auth(level: PUBLIC, insecureReason: "Publicly accessible list of zones") {
+  zones {
+    id
+    name
+    cropType
+    currentMaturityScore
+  }
+}
+
+# ── Sensors ───────────────────────────────────────────────────────────
+query GetSensor($id: UUID!) @auth(level: PUBLIC, insecureReason: "Publicly accessible sensor data") {
+  sensor(id: $id) {
+    id
+    sensorType
+    lastReadingValue
+    batteryLevel
+    status
+    zone {
+      id
+      name
+    }
+  }
+}
+
+query ListSensors @auth(level: PUBLIC, insecureReason: "Publicly accessible list of sensors") {
+  sensors {
+    id
+    sensorType
+    lastReadingValue
+    batteryLevel
+    status
+  }
+}
+
+# ── Harvest Tasks ─────────────────────────────────────────────────────
+query GetHarvestTask($id: UUID!) @auth(level: PUBLIC, insecureReason: "Publicly accessible task data") {
+  harvestTask(id: $id) {
+    id
+    status
+    scheduledDate
+    assignedTeamName
+    yieldWeight
+    zone {
+      id
+      name
+    }
+  }
+}
+
+query ListHarvestTasks @auth(level: PUBLIC, insecureReason: "Publicly accessible list of tasks") {
+  harvestTasks {
+    id
+    status
+    scheduledDate
+    assignedTeamName
+    yieldWeight
+  }
+}
+
+# ── Yield Records ─────────────────────────────────────────────────────
+query GetYieldRecord($id: UUID!) @auth(level: PUBLIC, insecureReason: "Publicly accessible yield data") {
+  yieldRecord(id: $id) {
+    id
+    timestamp
+    totalWeight
+    qualityGrade
+    notes
+    storageUnitId
+    harvestTask {
+      id
+      status
+    }
+  }
+}
+
+query ListYieldRecords @auth(level: PUBLIC, insecureReason: "Publicly accessible list of records") {
+  yieldRecords {
+    id
+    timestamp
+    totalWeight
+    qualityGrade
+    notes
+    storageUnitId
+  }
+}

@@ -1,0 +1,2321 @@
+/* ══════════════════════════════════════════════════════════════════════════
+   SMART HARVEST — PRECISION AGRI-TECH TELEMETRY DESIGN SYSTEM
+   High-Fidelity UI/UX matching Spectral Leaf Scanner & Agri-Met Command Center
+   ══════════════════════════════════════════════════════════════════════════ */
+
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+
+:root {
+  --agri-font-sans: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+  --agri-font-mono: 'JetBrains Mono', 'Space Mono', 'Consolas', monospace;
+
+  /* Colors */
+  --agri-bg-grid: #f5f9f6;
+  --agri-forest: #0d3826;
+  --agri-forest-hover: #134e35;
+  --agri-forest-subtle: #12442f;
+  --agri-card-bg: #ffffff;
+  --agri-border: #d8ebd9;
+  --agri-border-subtle: #e6f1e8;
+  --agri-border-dashed: #86efac;
+  --agri-mint-pill: #eaf7ee;
+  --agri-mint-pill-text: #0d482b;
+  --agri-mint-pill-border: #c2e5cb;
+  --agri-emerald: #10b981;
+  --agri-emerald-dark: #059669;
+  --agri-text-main: #14281d;
+  --agri-text-muted: #526b5d;
+  --agri-text-light: #7b9487;
+  --agri-alert-bg: #fffdf7;
+  --agri-alert-border: #fcd34d;
+  --agri-alert-text: #b45309;
+  --agri-alert-btn: #d97706;
+  --agri-hud-green: #22c55e;
+}
+
+/* ── Full Dashboard Background Grid ── */
+body, .app-shell, .content {
+  font-family: var(--agri-font-sans);
+  background-color: var(--agri-bg-grid) !important;
+  background-image: 
+    linear-gradient(to right, rgba(16, 185, 129, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(16, 185, 129, 0.045) 1px, transparent 1px) !important;
+  background-size: 26px 26px !important;
+  color: var(--agri-text-main);
+}
+
+/* ── Sidebar Overhaul ── */
+.app-sidebar {
+  background: #ffffff !important;
+  border-right: 1px solid var(--agri-border) !important;
+  box-shadow: 2px 0 12px rgba(13, 56, 38, 0.02) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  z-index: 100;
+}
+
+.sidebar-header {
+  border-bottom: 1px solid var(--agri-border-subtle) !important;
+  padding: 1.25rem 1rem !important;
+}
+
+.sidebar-brand-name {
+  color: var(--agri-forest) !important;
+  font-family: var(--agri-font-sans) !important;
+  font-weight: 800 !important;
+  font-size: 0.95rem !important;
+  letter-spacing: -0.02em !important;
+  text-transform: none !important;
+}
+
+.sidebar-brand-sub {
+  color: #10b981 !important;
+  font-family: var(--agri-font-mono) !important;
+  font-size: 0.67rem !important;
+  font-weight: 600 !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  letter-spacing: 0.02em !important;
+}
+
+.sidebar-brand-sub::before {
+  content: "●";
+  color: #10b981;
+  font-size: 0.65rem;
+  animation: pulseDot 2s infinite;
+}
+
+/* Field Diagnostics Main CTA Button */
+.sidebar-cta-diagnostics {
+  margin: 0.875rem 1rem 0.5rem 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.65rem 1rem;
+  background: var(--agri-forest);
+  color: #ffffff;
+  border: none;
+  border-radius: 9999px;
+  font-family: var(--agri-font-sans);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(13, 56, 38, 0.18);
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sidebar-cta-diagnostics:hover {
+  background: var(--agri-forest-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(13, 56, 38, 0.25);
+}
+
+.sidebar-btn {
+  color: #3b5245 !important;
+  font-family: var(--agri-font-sans) !important;
+  font-weight: 500 !important;
+  font-size: 0.84rem !important;
+  border-radius: 9999px !important;
+  padding: 0.55rem 0.85rem !important;
+  margin: 2px 0 !important;
+  transition: all 0.15s ease !important;
+}
+
+.sidebar-btn:hover {
+  background: #f0f7f2 !important;
+  color: var(--agri-forest) !important;
+}
+
+.sidebar-btn.active {
+  background: var(--agri-mint-pill) !important;
+  color: var(--agri-forest) !important;
+  font-weight: 700 !important;
+  border: 1px solid var(--agri-mint-pill-border) !important;
+  box-shadow: 0 1px 4px rgba(16, 185, 129, 0.08) !important;
+}
+
+.sidebar-btn.active .sidebar-btn-icon {
+  stroke: var(--agri-forest) !important;
+}
+
+.sidebar-footer {
+  border-top: 1px solid var(--agri-border-subtle) !important;
+  padding: 0.875rem 1rem !important;
+  background: #fafdfa !important;
+}
+
+.farmer-profile-card {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.farmer-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #e2f0e5;
+  color: var(--agri-forest);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.95rem;
+  border: 1px solid #c8e3ce;
+  position: relative;
+}
+
+.farmer-avatar .online-indicator {
+  position: absolute;
+  bottom: 0px;
+  right: 0px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #10b981;
+  border: 2px solid #ffffff;
+}
+
+.farmer-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.farmer-title {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--agri-forest);
+  line-height: 1.2;
+}
+
+.farmer-id {
+  font-family: var(--agri-font-mono);
+  font-size: 0.68rem;
+  color: var(--agri-text-muted);
+}
+
+/* ── Top Navigation Bar ── */
+.top-nav {
+  background: #ffffff !important;
+  border-bottom: 1px solid var(--agri-border) !important;
+  padding: 0.75rem 1.5rem !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 1rem !important;
+}
+
+.top-nav-left {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+}
+
+.sector-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--agri-forest);
+}
+
+.sector-sub-tabs {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  border-left: 1px solid var(--agri-border);
+  padding-left: 1rem;
+}
+
+.sub-tab-pill {
+  padding: 0.35rem 0.75rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--agri-text-muted);
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  text-decoration: none;
+  font-family: var(--agri-font-mono);
+}
+
+.sub-tab-pill:hover {
+  background: #f0f7f2;
+  color: var(--agri-forest);
+}
+
+.sub-tab-pill.active {
+  background: var(--agri-mint-pill);
+  color: var(--agri-mint-pill-text);
+  border-color: var(--agri-mint-pill-border);
+}
+
+.sub-tab-pill.underlined.active {
+  background: transparent;
+  border-radius: 0;
+  border: none;
+  border-bottom: 2px solid var(--agri-forest);
+  color: var(--agri-forest);
+  padding-bottom: 0.2rem;
+}
+
+.top-nav-right {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.weather-chip-pill {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.85rem;
+  background: #fefce8;
+  border: 1px solid #fef08a;
+  border-radius: 9999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #854d0e;
+  font-family: var(--agri-font-mono);
+}
+
+.deploy-drone-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.48rem 1.15rem;
+  background: var(--agri-forest);
+  color: #ffffff;
+  border: none;
+  border-radius: 9999px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 2px 8px rgba(13, 56, 38, 0.15);
+}
+
+.deploy-drone-btn:hover {
+  background: var(--agri-forest-hover);
+  transform: translateY(-1px);
+}
+
+/* ── Content View Wrapper ── */
+.content-inner {
+  max-width: 1440px !important;
+  margin: 0 auto !important;
+  padding: 1.5rem !important;
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   1. PLANT DISEASE SCANNER VIEW (IMAGE 1)
+   ══════════════════════════════════════════════════════════════════════════ */
+
+.scanner-view-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 1.5rem;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.scanner-title-group h2 {
+  font-size: 1.65rem;
+  font-weight: 800;
+  color: var(--agri-forest);
+  letter-spacing: -0.02em;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.25rem;
+}
+
+.spectral-net-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--agri-font-mono);
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: #065f46;
+  background: #d1fae5;
+  border: 1px solid #a7f3d0;
+  border-radius: 9999px;
+  padding: 2px 9px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.spectral-net-badge::before {
+  content: "●";
+  color: #10b981;
+  font-size: 0.65rem;
+  animation: pulseDot 2s infinite;
+}
+
+.scanner-title-group p {
+  color: var(--agri-text-muted);
+  font-size: 0.85rem;
+}
+
+.ai-engine-chip-card {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  background: #ffffff;
+  border: 1px solid var(--agri-border);
+  border-radius: 12px;
+  padding: 0.6rem 1rem;
+  box-shadow: 0 1px 4px rgba(13, 56, 38, 0.04);
+}
+
+.ai-engine-chip-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: var(--agri-mint-pill);
+  border: 1px solid var(--agri-mint-pill-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--agri-forest);
+}
+
+.ai-engine-chip-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.ai-engine-chip-title {
+  font-family: var(--agri-font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--agri-forest);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ai-engine-chip-title .acc-dot {
+  color: #10b981;
+}
+
+.ai-engine-chip-sub {
+  font-size: 0.68rem;
+  color: var(--agri-text-muted);
+  font-family: var(--agri-font-sans);
+}
+
+/* Two-Column Grid for Scanner */
+.scanner-split-grid {
+  display: grid;
+  grid-template-columns: 410px 1fr;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+@media (max-width: 1080px) {
+  .scanner-split-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Common Precision Card Header */
+.agri-card {
+  background: #ffffff;
+  border: 1px solid var(--agri-border);
+  border-radius: 14px;
+  padding: 1.25rem;
+  box-shadow: 0 1px 3px rgba(13, 56, 38, 0.02), 0 8px 24px -6px rgba(13, 56, 38, 0.03);
+  margin-bottom: 1.25rem;
+}
+
+.agri-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+.agri-card-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--agri-forest);
+}
+
+.agri-mono-badge {
+  font-family: var(--agri-font-mono);
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--agri-mint-pill);
+  color: var(--agri-mint-pill-text);
+  border: 1px solid var(--agri-mint-pill-border);
+}
+
+.agri-mono-badge.amber {
+  background: #fef3c7;
+  color: #92400e;
+  border-color: #fde68a;
+}
+
+/* Dropzone */
+.agri-dropzone-box {
+  border: 2px dashed #86efac;
+  border-radius: 12px;
+  padding: 1.75rem 1rem;
+  text-align: center;
+  background: #fbfdfb;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  position: relative;
+}
+
+.agri-dropzone-box:hover {
+  border-color: #22c55e;
+  background: #f0fdf4;
+}
+
+.agri-dropzone-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #eaf7ee;
+  color: #059669;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 0.75rem auto;
+}
+
+.agri-dropzone-title {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--agri-forest);
+  margin-bottom: 0.25rem;
+}
+
+.agri-dropzone-formats {
+  font-family: var(--agri-font-mono);
+  font-size: 0.65rem;
+  color: var(--agri-text-muted);
+  letter-spacing: 0.05em;
+  margin-bottom: 0.5rem;
+}
+
+.agri-dropzone-tag {
+  font-family: var(--agri-font-mono);
+  font-size: 0.65rem;
+  color: #059669;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.dropzone-quick-btns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.dropzone-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.6rem 0.75rem;
+  background: #ffffff;
+  border: 1px solid var(--agri-border);
+  border-radius: 8px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--agri-forest);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  font-family: var(--agri-font-mono);
+}
+
+.dropzone-btn:hover {
+  background: var(--agri-mint-pill);
+  border-color: var(--agri-mint-pill-border);
+}
+
+.dropzone-btn.live-stream-btn {
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+}
+
+.live-green-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #10b981;
+  box-shadow: 0 0 6px #10b981;
+/* ══════════════════════════════════════════════════════════════════
+   LIVE OPTICAL CAMERA VIEWFINDER & CONTROLLER
+══════════════════════════════════════════════════════════════════ */
+.dropzone-btn.camera-active {
+  background: #ecfdf5 !important;
+  border-color: #10b981 !important;
+  color: #065f46 !important;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+}
+
+.camera-view-container {
+  border-radius: 12px;
+  overflow: hidden;
+  background: #061109;
+  border: 1px solid #14532d;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  margin-bottom: 0.75rem;
+  position: relative;
+  animation: cameraViewFadeIn 0.3s ease;
+}
+
+@keyframes cameraViewFadeIn {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.camera-video-wrapper {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  max-height: 340px;
+  background: #000000;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.camera-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.camera-hud-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 0.75rem;
+  z-index: 2;
+}
+
+.camera-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  pointer-events: auto;
+}
+
+.camera-live-badge {
+  font-family: var(--agri-font-mono, 'JetBrains Mono', monospace);
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #f87171;
+  background: rgba(0, 0, 0, 0.75);
+  backdrop-filter: blur(8px);
+  padding: 4px 10px;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  letter-spacing: 0.05em;
+}
+
+.camera-pulsing-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ef4444;
+  box-shadow: 0 0 8px #ef4444;
+  animation: cameraDotPulse 1.2s infinite;
+}
+
+@keyframes cameraDotPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.85); }
+}
+
+.camera-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cam-tool-btn {
+  background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(8px);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  font-family: var(--agri-font-mono, 'JetBrains Mono', monospace);
+}
+
+.cam-tool-btn:hover {
+  background: rgba(16, 185, 129, 0.35);
+  border-color: #10b981;
+}
+
+.cam-close-icon {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  justify-content: center;
+  border-radius: 50%;
+}
+
+.camera-scanner-laser {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #22c55e, #a3e635, #22c55e, transparent);
+  box-shadow: 0 0 10px #22c55e, 0 0 20px rgba(34, 197, 94, 0.5);
+  animation: laserScanDownUp 3s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+@keyframes laserScanDownUp {
+  0% { top: 10%; opacity: 0.8; }
+  100% { top: 90%; opacity: 0.8; }
+}
+
+.camera-viewfinder-reticle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 58%;
+  height: 58%;
+  max-width: 200px;
+  max-height: 200px;
+  pointer-events: none;
+}
+
+.reticle-corner {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border-color: #22c55e;
+  border-style: solid;
+}
+
+.reticle-corner.tl { top: 0; left: 0; border-width: 2px 0 0 2px; }
+.reticle-corner.tr { top: 0; right: 0; border-width: 2px 2px 0 0; }
+.reticle-corner.bl { bottom: 0; left: 0; border-width: 0 0 2px 2px; }
+.reticle-corner.br { bottom: 0; right: 0; border-width: 0 2px 2px 0; }
+
+.reticle-center-cross {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 14px;
+  height: 14px;
+}
+
+.reticle-center-cross::before,
+.reticle-center-cross::after {
+  content: "";
+  position: absolute;
+  background: rgba(34, 197, 94, 0.7);
+}
+
+.reticle-center-cross::before {
+  top: 6px;
+  left: 0;
+  right: 0;
+  height: 2px;
+}
+
+.reticle-center-cross::after {
+  left: 6px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+}
+
+.camera-leaf-guide {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #f0fdf4;
+  background: rgba(13, 56, 38, 0.82);
+  backdrop-filter: blur(6px);
+  padding: 4px 12px;
+  border-radius: 9999px;
+  text-align: center;
+  margin: 0 auto;
+  border: 1px solid rgba(34, 197, 94, 0.35);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+
+.camera-view-actions {
+  display: flex;
+  gap: 0.6rem;
+  padding: 0.65rem 0.75rem;
+  background: #0d281a;
+  border-top: 1px solid #1f4d34;
+  align-items: center;
+}
+
+.btn-camera-cancel {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.65rem 0.9rem;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: #d1fae5;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  font-family: var(--agri-font-mono, monospace);
+}
+
+.btn-camera-cancel:hover {
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+}
+
+.btn-camera-capture {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.65rem 1rem;
+  background: linear-gradient(135deg, #16a34a, #15803d);
+  border: 1px solid #22c55e;
+  color: #ffffff;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 0 14px rgba(34, 197, 94, 0.35);
+  animation: capturePulse 2s infinite;
+  transition: all 0.15s ease;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+}
+
+.btn-camera-capture:hover {
+  background: linear-gradient(135deg, #22c55e, #16a34a);
+  box-shadow: 0 0 20px rgba(34, 197, 94, 0.6);
+  transform: translateY(-1px);
+}
+
+@keyframes capturePulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.45); }
+  50% { box-shadow: 0 0 0 8px rgba(34, 197, 94, 0); }
+}
+
+.camera-shutter-flash::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #ffffff;
+  z-index: 10;
+  pointer-events: none;
+  animation: shutterFlashAnim 0.35s ease-out forwards;
+}
+
+@keyframes shutterFlashAnim {
+  0% { opacity: 0.85; }
+  100% { opacity: 0; }
+}
+
+.camera-status-msg {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 0.75rem 0.85rem;
+  border-radius: 8px;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  font-size: 0.78rem;
+  color: #92400e;
+  margin-top: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+/* Demo Diagnostic Presets */
+.presets-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.5rem;
+}
+
+.preset-card {
+  background: #ffffff;
+  border: 1px solid var(--agri-border);
+  border-radius: 8px;
+  padding: 0.45rem;
+  cursor: pointer;
+  text-align: center;
+  transition: all 0.2s ease;
+  position: relative;
+}
+
+.preset-card:hover {
+  border-color: #10b981;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 10px rgba(16, 185, 129, 0.12);
+}
+
+.preset-card.active {
+  border: 2px solid #10b981;
+  background: #f0fdf4;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15);
+}
+
+.preset-thumb-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 6px;
+  overflow: hidden;
+  margin-bottom: 0.35rem;
+}
+
+.preset-thumb-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.preset-badge-tag {
+  position: absolute;
+  bottom: 3px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(13, 56, 38, 0.85);
+  backdrop-filter: blur(2px);
+  color: #ffffff;
+  font-family: var(--agri-font-mono);
+  font-size: 0.55rem;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 4px;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+
+.preset-badge-tag.active-tag {
+  background: #10b981;
+  color: #ffffff;
+}
+
+.preset-badge-tag.healthy-tag {
+  background: #059669;
+  color: #ffffff;
+}
+
+.preset-name {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--agri-forest);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.2;
+}
+
+.preset-scientific {
+  font-family: var(--agri-font-mono);
+  font-size: 0.6rem;
+  color: var(--agri-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Background Diagnostic Pipeline Card */
+.pipeline-telemetry-box {
+  background: #fcfdfc;
+  border: 1px solid var(--agri-border);
+  border-radius: 8px;
+  padding: 0.75rem;
+  font-family: var(--agri-font-mono);
+}
+
+.pipeline-metrics-line {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: #059669;
+  letter-spacing: 0.04em;
+  margin-bottom: 0.5rem;
+}
+
+.pipeline-segmented-bar {
+  display: flex;
+  gap: 3px;
+  height: 8px;
+  margin-bottom: 0.5rem;
+}
+
+.pipeline-segment {
+  flex: 1;
+  background: #86efac;
+  border-radius: 2px;
+  opacity: 0.9;
+  animation: segmentPulse 1.8s infinite ease-in-out;
+}
+
+.pipeline-segment:nth-child(even) {
+  animation-delay: 0.2s;
+}
+
+.pipeline-status-footer {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.62rem;
+  color: var(--agri-text-muted);
+}
+
+.pipeline-status-footer span:first-child {
+  color: #059669;
+  font-weight: 600;
+}
+
+/* ── Right Panel: Crop Health & Cellular Vigor Analysis ── */
+.crop-health-card {
+  padding: 1.5rem !important;
+}
+
+.vigor-analysis-split {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  gap: 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+@media (max-width: 860px) {
+  .vigor-analysis-split {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* HUD Leaf Viewfinder */
+.hud-leaf-container {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid #059669;
+  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2), inset 0 0 20px rgba(0, 0, 0, 0.5);
+  background: #000000;
+}
+
+.hud-leaf-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Animated Laser Scan Line */
+.hud-laser-scan {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #4ade80, #ffffff, #4ade80, transparent);
+  box-shadow: 0 0 10px #4ade80, 0 0 20px #22c55e;
+  animation: laserSweep 3s infinite ease-in-out;
+  pointer-events: none;
+  z-index: 10;
+}
+
+/* HUD Reticles & Monospace Overlays */
+.hud-tag {
+  position: absolute;
+  font-family: var(--agri-font-mono);
+  font-size: 0.58rem;
+  font-weight: 700;
+  color: #4ade80;
+  background: rgba(5, 46, 22, 0.75);
+  backdrop-filter: blur(2px);
+  border: 1px solid rgba(74, 222, 128, 0.4);
+  padding: 1px 5px;
+  border-radius: 3px;
+  letter-spacing: 0.04em;
+  pointer-events: none;
+  z-index: 8;
+  white-space: nowrap;
+}
+
+.hud-tag.top-left { top: 8px; left: 8px; }
+.hud-tag.top-right { top: 8px; right: 8px; }
+.hud-tag.mid-left-1 { top: 40px; left: 8px; }
+.hud-tag.mid-left-2 { top: 62px; left: 8px; }
+.hud-tag.bottom-left { bottom: 8px; left: 8px; }
+
+/* Bounding Box Reticle */
+.hud-target-reticle {
+  position: absolute;
+  top: 30%;
+  left: 20%;
+  width: 60%;
+  height: 52%;
+  border: 1px dashed rgba(74, 222, 128, 0.6);
+  pointer-events: none;
+  z-index: 7;
+}
+
+.hud-target-reticle::before,
+.hud-target-reticle::after {
+  content: "";
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-color: #4ade80;
+  border-style: solid;
+}
+.hud-target-reticle::before {
+  top: -1px; left: -1px;
+  border-width: 2px 0 0 2px;
+}
+.hud-target-reticle::after {
+  bottom: -1px; right: -1px;
+  border-width: 0 2px 2px 0;
+}
+
+.hud-target-status {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(5, 46, 22, 0.85);
+  color: #4ade80;
+  border: 1px solid rgba(74, 222, 128, 0.5);
+  font-family: var(--agri-font-mono);
+  font-size: 0.58rem;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 3px;
+  white-space: nowrap;
+}
+
+/* Diagnosis Details Right Pane */
+.diagnosis-details-pane {
+  display: flex;
+  flex-direction: column;
+}
+
+.diagnosis-complete-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.5rem;
+}
+
+.diagnosis-status-pill {
+  font-family: var(--agri-font-mono);
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: #059669;
+  letter-spacing: 0.06em;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.healthy-tissue-badge {
+  background: var(--agri-forest);
+  color: #ffffff;
+  border-radius: 8px;
+  padding: 0.4rem 0.85rem;
+  text-align: right;
+  box-shadow: 0 2px 8px rgba(13, 56, 38, 0.15);
+}
+
+.healthy-tissue-badge .pct-num {
+  font-family: var(--agri-font-sans);
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1;
+  display: block;
+}
+
+.healthy-tissue-badge .pct-lbl {
+  font-family: var(--agri-font-mono);
+  font-size: 0.58rem;
+  color: #86efac;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.diagnosis-main-title {
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: var(--agri-forest);
+  line-height: 1.2;
+  margin-bottom: 0.2rem;
+}
+
+.diagnosis-scientific-sub {
+  font-family: var(--agri-font-sans);
+  font-size: 0.78rem;
+  color: var(--agri-text-muted);
+  font-style: italic;
+  margin-bottom: 0.75rem;
+}
+
+.diagnosis-desc-paragraph {
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: #334e3f;
+  margin-bottom: 1rem;
+}
+
+/* Vigor Meter Box */
+.vigor-meter-card {
+  background: #fbfdfb;
+  border: 1px solid var(--agri-border);
+  border-radius: 10px;
+  padding: 0.75rem 1rem;
+  margin-bottom: 1rem;
+}
+
+.vigor-meter-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.4rem;
+}
+
+.vigor-meter-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--agri-forest);
+}
+
+.vigor-pct-badge {
+  font-family: var(--agri-font-mono);
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: #065f46;
+  background: #d1fae5;
+  padding: 2px 7px;
+  border-radius: 4px;
+}
+
+.vigor-progress-track {
+  height: 8px;
+  background: #e2f0e5;
+  border-radius: 9999px;
+  overflow: hidden;
+  margin-bottom: 0.5rem;
+}
+
+.vigor-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #10b981, #059669);
+  border-radius: 9999px;
+  transition: width 0.6s ease;
+}
+
+.vigor-stages-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+  font-family: var(--agri-font-mono);
+  font-size: 0.58rem;
+  color: var(--agri-text-muted);
+}
+
+.vigor-stage strong {
+  color: var(--agri-forest);
+}
+
+/* ── Agronomic Prescription Accordions ── */
+.prescription-section-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--agri-forest);
+  margin-bottom: 0.875rem;
+}
+
+.prescription-accordion {
+  border: 1px solid var(--agri-border);
+  border-radius: 10px;
+  overflow: hidden;
+  margin-bottom: 0.65rem;
+  background: #ffffff;
+}
+
+.prescription-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1rem;
+  background: #fbfdfb;
+  cursor: pointer;
+  user-select: none;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--agri-forest);
+  transition: background 0.15s ease;
+}
+
+.prescription-header:hover {
+  background: #f4fbf5;
+}
+
+.prescription-header-left {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.prescription-icon-wrap {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: var(--agri-mint-pill);
+  color: var(--agri-forest);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+}
+
+.prescription-tag-badge {
+  font-family: var(--agri-font-mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+
+.prescription-tag-badge.scheduled {
+  background: #d1fae5;
+  color: #065f46;
+}
+
+.prescription-tag-badge.active-plan {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+.prescription-tag-badge.standby {
+  background: #f3f4f6;
+  color: #4b5563;
+}
+
+.prescription-body {
+  padding: 0.875rem 1rem;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: #2e4738;
+  border-top: 1px solid var(--agri-border-subtle);
+}
+
+.prescription-callout-box {
+  background: #f7fdf8;
+  border: 1px solid #bbf7d0;
+  border-radius: 8px;
+  padding: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.prescription-callout-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  color: var(--agri-forest);
+  margin-bottom: 0.2rem;
+}
+
+.prescription-app-label {
+  font-family: var(--agri-font-mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: #059669;
+  letter-spacing: 0.04em;
+  margin-bottom: 0.35rem;
+}
+
+.prescription-footer-meta {
+  display: flex;
+  gap: 1.5rem;
+  font-family: var(--agri-font-mono);
+  font-size: 0.65rem;
+  color: var(--agri-text-muted);
+  margin-top: 0.5rem;
+}
+
+.drone-schedule-cta-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.confirm-schedule-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.65rem 1.25rem;
+  background: var(--agri-forest);
+  color: #ffffff;
+  border: none;
+  border-radius: 10px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-family: var(--agri-font-sans);
+}
+
+.confirm-schedule-btn:hover {
+  background: var(--agri-forest-hover);
+  transform: translateY(-1px);
+}
+
+/* 4-Card Metrics Strip at Bottom of Scanner */
+.scanner-metrics-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1rem;
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--agri-border);
+}
+
+@media (max-width: 768px) {
+  .scanner-metrics-strip {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.scanner-metric-item {
+  text-align: center;
+  padding: 0.75rem 0.5rem;
+  background: #fbfdfb;
+  border: 1px solid var(--agri-border-subtle);
+  border-radius: 8px;
+}
+
+.scanner-metric-lbl {
+  font-family: var(--agri-font-mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: var(--agri-text-muted);
+  letter-spacing: 0.05em;
+  margin-bottom: 0.25rem;
+}
+
+.scanner-metric-val {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--agri-forest);
+  line-height: 1.2;
+}
+
+.scanner-metric-sub {
+  font-size: 0.65rem;
+  color: #059669;
+  font-weight: 600;
+}
+
+
+/* ══════════════════════════════════════════════════════════════════════════
+   2. WEATHER FORECAST / AGRI-MET COMMAND CENTER (IMAGE 2 & 3)
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/* Urgent Telemetry Alert Banner */
+.urgent-alert-banner {
+  background: var(--agri-alert-bg);
+  border: 1.5px solid var(--agri-alert-border);
+  border-radius: 12px;
+  padding: 1rem 1.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  margin-bottom: 1.5rem;
+  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.08);
+}
+
+.urgent-alert-left {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+}
+
+.urgent-alert-icon-wrap {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: #fef3c7;
+  color: #d97706;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.urgent-alert-content {
+  display: flex;
+  flex-direction: column;
+}
+
+.urgent-alert-tag-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.25rem;
+}
+
+.urgent-tag-badge {
+  font-family: var(--agri-font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #92400e;
+  background: #fde68a;
+  padding: 1px 7px;
+  border-radius: 4px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.urgent-alert-effective {
+  font-family: var(--agri-font-mono);
+  font-size: 0.68rem;
+  color: #92400e;
+}
+
+.urgent-alert-body {
+  font-size: 0.82rem;
+  color: #78350f;
+  line-height: 1.45;
+}
+
+.urgent-alert-body strong {
+  color: #b45309;
+}
+
+.urgent-alert-body .frost-temp {
+  color: #dc2626;
+  font-weight: 800;
+  font-family: var(--agri-font-mono);
+}
+
+.urgent-alert-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-shrink: 0;
+}
+
+.urgent-action-checklist-btn {
+  padding: 0.55rem 0.95rem;
+  background: #ffffff;
+  border: 1px solid #d97706;
+  color: #b45309;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.15s ease;
+}
+
+.urgent-action-checklist-btn:hover {
+  background: #fffbeb;
+}
+
+.urgent-acknowledge-btn {
+  padding: 0.55rem 1.15rem;
+  background: #d97706;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.urgent-acknowledge-btn:hover {
+  background: #b45309;
+}
+
+/* Weather Top Row: Command Center + Flight Telemetry */
+.weather-top-grid {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+@media (max-width: 960px) {
+  .weather-top-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.temp-spray-split {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr;
+  gap: 1.25rem;
+  align-items: center;
+  margin-bottom: 1.25rem;
+}
+
+@media (max-width: 640px) {
+  .temp-spray-split {
+    grid-template-columns: 1fr;
+  }
+}
+
+.command-temp-block {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.command-temp-num {
+  font-size: 3.5rem;
+  font-weight: 800;
+  color: var(--agri-forest);
+  line-height: 1;
+}
+
+.command-temp-unit {
+  font-size: 1.5rem;
+  font-weight: 600;
+  vertical-align: top;
+}
+
+.command-temp-details {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  font-family: var(--agri-font-mono);
+  font-size: 0.72rem;
+  color: var(--agri-text-muted);
+  gap: 2px;
+}
+
+.command-temp-condition {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  color: var(--agri-forest);
+  font-weight: 600;
+  margin-top: 0.35rem;
+}
+
+.spray-window-card {
+  background: #f7fbf8;
+  border: 1px solid #c2e5cb;
+  border-radius: 10px;
+  padding: 0.85rem;
+}
+
+.spray-window-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.35rem;
+}
+
+.spray-window-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--agri-forest);
+}
+
+.spray-window-desc {
+  font-size: 0.73rem;
+  color: #3b5a49;
+  line-height: 1.4;
+  margin-bottom: 0.5rem;
+}
+
+.spray-meter-track {
+  height: 6px;
+  background: #d1fae5;
+  border-radius: 9999px;
+  overflow: hidden;
+}
+
+.spray-meter-fill {
+  width: 78%;
+  height: 100%;
+  background: #10b981;
+}
+
+/* 2x3 Micro-Metrics Grid */
+.micro-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.75rem;
+}
+
+@media (max-width: 600px) {
+  .micro-metrics-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.micro-metric-card {
+  background: #fbfdfb;
+  border: 1px solid var(--agri-border-subtle);
+  border-radius: 8px;
+  padding: 0.75rem;
+  display: flex;
+  flex-direction: column;
+}
+
+.micro-metric-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  color: var(--agri-text-muted);
+  margin-bottom: 0.35rem;
+}
+
+.micro-metric-val {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--agri-forest);
+  line-height: 1.1;
+}
+
+.micro-metric-sub {
+  font-family: var(--agri-font-mono);
+  font-size: 0.65rem;
+  font-weight: 600;
+  color: #059669;
+}
+
+/* Right Panel: Flight Clearance + Ground Probe */
+.flight-clearance-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.flight-readiness-title {
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: var(--agri-forest);
+  margin-bottom: 0.35rem;
+}
+
+.flight-clearance-desc {
+  font-size: 0.75rem;
+  color: #3b5a49;
+  line-height: 1.45;
+  margin-bottom: 0.85rem;
+}
+
+.flight-metrics-list {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.4rem;
+  margin-bottom: 1rem;
+}
+
+.flight-metric-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  padding: 0.25rem 0;
+  border-bottom: 1px dashed var(--agri-border-subtle);
+}
+
+.flight-metric-row span {
+  color: var(--agri-text-muted);
+}
+
+.flight-metric-row strong {
+  font-family: var(--agri-font-mono);
+  color: var(--agri-forest);
+}
+
+.calibrate-anemometer-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.65rem;
+  background: #f0fdf4;
+  border: 1px solid #86efac;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #065f46;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  font-family: var(--agri-font-mono);
+}
+
+.calibrate-anemometer-btn:hover {
+  background: #dcfce7;
+  border-color: #4ade80;
+}
+
+.ground-probe-card {
+  margin-top: 1rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--agri-border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ground-probe-left {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.ground-probe-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--agri-mint-pill);
+  color: var(--agri-forest);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ground-probe-text strong {
+  font-size: 0.78rem;
+  color: var(--agri-forest);
+  display: block;
+}
+
+.ground-probe-text span {
+  font-family: var(--agri-font-mono);
+  font-size: 0.65rem;
+  color: var(--agri-text-muted);
+}
+
+/* ── 7-Day Agri-Met Predictive Outlook ── */
+.forecast-7day-card {
+  margin-bottom: 1.5rem;
+}
+
+.forecast-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+.forecast-legends {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  font-family: var(--agri-font-mono);
+  font-size: 0.68rem;
+  color: var(--agri-text-muted);
+}
+
+.forecast-legends span::before {
+  content: "●";
+  margin-right: 4px;
+}
+
+.forecast-legends .gdd-leg::before { color: #10b981; }
+.forecast-legends .precip-leg::before { color: #0ea5e9; }
+
+.forecast-7day-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0.5rem;
+}
+
+@media (max-width: 900px) {
+  .forecast-7day-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+@media (max-width: 500px) {
+  .forecast-7day-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.forecast-day-col {
+  background: #ffffff;
+  border: 1px solid var(--agri-border);
+  border-radius: 10px;
+  padding: 0.75rem 0.5rem;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transition: all 0.15s ease;
+}
+
+.forecast-day-col:hover {
+  border-color: #10b981;
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.08);
+}
+
+.forecast-day-col.today-col {
+  border: 2px solid #10b981;
+  background: #f7fdf9;
+}
+
+.day-header-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: var(--agri-forest);
+  margin-bottom: 0.5rem;
+  width: 100%;
+}
+
+.day-status-pill {
+  font-family: var(--agri-font-mono);
+  font-size: 0.55rem;
+  font-weight: 700;
+  padding: 1px 4px;
+  border-radius: 3px;
+  text-transform: uppercase;
+}
+
+.day-status-pill.frost {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.day-status-pill.rain {
+  background: #e0f2fe;
+  color: #0284c7;
+}
+
+.day-status-pill.storm {
+  background: #ffedd5;
+  color: #c2410c;
+}
+
+.day-weather-icon {
+  font-size: 1.5rem;
+  margin-bottom: 0.25rem;
+}
+
+.day-condition-name {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--agri-forest);
+  margin-bottom: 0.5rem;
+  white-space: nowrap;
+}
+
+.day-temps-row {
+  display: flex;
+  gap: 0.5rem;
+  font-family: var(--agri-font-mono);
+  font-size: 0.78rem;
+  margin-bottom: 0.5rem;
+}
+
+.day-temp-min {
+  color: var(--agri-text-muted);
+}
+
+.day-temp-min.frost-min {
+  color: #dc2626;
+  font-weight: 700;
+}
+
+.day-temp-max {
+  color: var(--agri-forest);
+  font-weight: 700;
+}
+
+.day-precip-bar-wrap {
+  width: 100%;
+  font-family: var(--agri-font-mono);
+  font-size: 0.65rem;
+  color: #0284c7;
+  font-weight: 600;
+  border-top: 1px solid var(--agri-border-subtle);
+  padding-top: 0.4rem;
+  margin-top: 0.25rem;
+}
+
+.day-gdd-stat {
+  font-family: var(--agri-font-mono);
+  font-size: 0.65rem;
+  color: #059669;
+  font-weight: 700;
+  margin-top: 0.35rem;
+}
+
+/* ── Bottom Grid: Radar Timeline + Soil Moisture ── */
+.weather-bottom-grid {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+@media (max-width: 960px) {
+  .weather-bottom-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Hourly Precipitation Bar Chart */
+.precip-chart-wrap {
+  margin-top: 1.25rem;
+}
+
+.precip-bars-flex {
+  display: flex;
+  align-items: flex-end;
+  height: 120px;
+  gap: 6px;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--agri-border);
+}
+
+.precip-bar-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 100%;
+  justify-content: flex-end;
+  cursor: pointer;
+}
+
+.precip-bar-col:hover .precip-bar-rect {
+  filter: brightness(1.15);
+}
+
+.precip-bar-val {
+  font-family: var(--agri-font-mono);
+  font-size: 0.55rem;
+  color: var(--agri-text-muted);
+  margin-bottom: 3px;
+}
+
+.precip-bar-val.peak {
+  color: #059669;
+  font-weight: 800;
+}
+
+.precip-bar-rect {
+  width: 100%;
+  border-radius: 4px 4px 0 0;
+  background: #38bdf8;
+  transition: height 0.4s ease;
+}
+
+.precip-bar-rect.peak-rect {
+  background: #10b981;
+}
+
+.precip-bar-time {
+  font-family: var(--agri-font-mono);
+  font-size: 0.58rem;
+  color: var(--agri-text-muted);
+  margin-top: 5px;
+}
+
+.precip-footer-stats {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 0.85rem;
+  font-family: var(--agri-font-mono);
+  font-size: 0.7rem;
+  color: var(--agri-text-muted);
+}
+
+.precip-footer-stats strong {
+  color: var(--agri-forest);
+}
+
+/* Soil Moisture Profile Bars */
+.soil-depth-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin: 1rem 0;
+}
+
+.soil-depth-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.soil-depth-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.75rem;
+}
+
+.soil-depth-header span {
+  color: var(--agri-text-muted);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.soil-depth-header strong {
+  font-family: var(--agri-font-mono);
+  font-size: 0.75rem;
+}
+
+.soil-track {
+  height: 6px;
+  background: #e6f1e8;
+  border-radius: 9999px;
+  overflow: hidden;
+}
+
+.soil-fill {
+  height: 100%;
+  border-radius: 9999px;
+}
+
+.soil-fill.optimal { background: #10b981; }
+.soil-fill.saturated { background: #0284c7; }
+.soil-fill.stable { background: #d97706; }
+
+.cumulative-rain-box {
+  background: #fbfdfb;
+  border: 1px solid var(--agri-border);
+  border-radius: 8px;
+  padding: 0.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 0.75rem;
+}
+
+.cum-rain-left span {
+  font-family: var(--agri-font-mono);
+  font-size: 0.62rem;
+  color: var(--agri-text-muted);
+  display: block;
+  letter-spacing: 0.05em;
+}
+
+.cum-rain-left strong {
+  font-size: 1.1rem;
+  color: var(--agri-forest);
+}
+
+.cum-rain-right {
+  text-align: right;
+  font-family: var(--agri-font-mono);
+  font-size: 0.65rem;
+}
+
+.cum-rain-right .rate-tag {
+  color: #059669;
+  font-weight: 700;
+  display: block;
+}
+
+.soil-valve-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 0.75rem;
+  padding-top: 0.5rem;
+  border-top: 1px dashed var(--agri-border-subtle);
+  font-size: 0.72rem;
+  color: var(--agri-text-muted);
+}
+
+.soil-valve-status a {
+  color: #059669;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+/* Telemetry Footer Bar */
+.telemetry-footer-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.85rem 1.25rem;
+  background: #ffffff;
+  border: 1px solid var(--agri-border);
+  border-radius: 10px;
+  font-family: var(--agri-font-mono);
+  font-size: 0.7rem;
+  color: var(--agri-text-muted);
+  margin-top: 1.5rem;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.telemetry-footer-bar .footer-status-dot {
+  color: #10b981;
+}
+
+/* ── Interactive Drone Deployment Modal ── */
+.agri-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(13, 56, 38, 0.4);
+  backdrop-filter: blur(4px);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  animation: fadeIn 0.2s ease;
+}
+
+.agri-modal-card {
+  background: #ffffff;
+  border: 1px solid var(--agri-border);
+  border-radius: 16px;
+  width: 100%;
+  max-width: 540px;
+  box-shadow: 0 20px 40px -10px rgba(13, 56, 38, 0.3);
+  overflow: hidden;
+  animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.agri-modal-header {
+  padding: 1rem 1.25rem;
+  background: var(--agri-forest);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.agri-modal-header h3 {
+  font-size: 0.95rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.agri-modal-close-btn {
+  background: transparent;
+  border: none;
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+
+.agri-modal-body {
+  padding: 1.25rem;
+}
+
+.modal-checklist-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem;
+  border-radius: 8px;
+  background: #fbfdfb;
+  border: 1px solid var(--agri-border-subtle);
+  margin-bottom: 0.5rem;
+  font-size: 0.8rem;
+}
+
+.modal-checklist-item input[type="checkbox"] {
+  accent-color: var(--agri-forest);
+  width: 16px;
+  height: 16px;
+}
+
+/* Animations */
+@keyframes pulseDot {
+  0% { transform: scale(0.95); opacity: 0.8; }
+  50% { transform: scale(1.15); opacity: 1; }
+  100% { transform: scale(0.95); opacity: 0.8; }
+}
+
+@keyframes laserSweep {
+  0% { top: 4%; opacity: 0.8; }
+  50% { top: 94%; opacity: 0.8; }
+  100% { top: 4%; opacity: 0.8; }
+}
+
+@keyframes segmentPulse {
+  0% { opacity: 0.5; }
+  50% { opacity: 1; filter: drop-shadow(0 0 2px #4ade80); }
+  100% { opacity: 0.5; }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideUp {
+  from { transform: translateY(16px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}

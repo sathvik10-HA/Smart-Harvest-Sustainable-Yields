@@ -1,0 +1,38 @@
+type Farm @table {
+  name: String!
+  locationCoordinates: String!
+  totalAreaSize: Float
+  contactEmail: String
+}
+
+type Zone @table {
+  name: String!
+  cropType: String!
+  currentMaturityScore: Float!
+  farm: Farm!
+}
+
+type Sensor @table {
+  sensorType: String!
+  lastReadingValue: Float!
+  batteryLevel: Float
+  status: String
+  zone: Zone!
+}
+
+type HarvestTask @table {
+  status: String!
+  scheduledDate: Date!
+  assignedTeamName: String
+  yieldWeight: Float
+  zone: Zone!
+}
+
+type YieldRecord @table {
+  timestamp: Timestamp!
+  totalWeight: Float!
+  qualityGrade: String!
+  notes: String
+  storageUnitId: String
+  harvestTask: HarvestTask!
+}

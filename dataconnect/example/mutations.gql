@@ -1,0 +1,133 @@
+# Smart Harvest — SQL Connect Mutations
+
+# ── Farms ─────────────────────────────────────────────────────────────
+mutation CreateFarm($name: String!, $locationCoordinates: String!, $totalAreaSize: Float, $contactEmail: String)
+@auth(level: USER, insecureReason: "Authenticated users can create farms") {
+  farm_insert(data: {
+    name: $name,
+    locationCoordinates: $locationCoordinates,
+    totalAreaSize: $totalAreaSize,
+    contactEmail: $contactEmail
+  })
+}
+
+mutation UpdateFarm($id: UUID!, $name: String, $locationCoordinates: String, $totalAreaSize: Float, $contactEmail: String)
+@auth(level: USER, insecureReason: "Authenticated users can update farms") {
+  farm_update(id: $id, data: {
+    name: $name,
+    locationCoordinates: $locationCoordinates,
+    totalAreaSize: $totalAreaSize,
+    contactEmail: $contactEmail
+  })
+}
+
+mutation DeleteFarm($id: UUID!)
+@auth(level: USER, insecureReason: "Authenticated users can delete farms") {
+  farm_delete(id: $id)
+}
+
+# ── Zones ─────────────────────────────────────────────────────────────
+mutation CreateZone($name: String!, $cropType: String!, $score: Float!, $farmId: UUID!)
+@auth(level: USER, insecureReason: "Authenticated users can create zones") {
+  zone_insert(data: {
+    name: $name,
+    cropType: $cropType,
+    currentMaturityScore: $score,
+    farmId: $farmId
+  })
+}
+
+mutation UpdateZone($id: UUID!, $name: String, $cropType: String, $score: Float)
+@auth(level: USER, insecureReason: "Authenticated users can update zones") {
+  zone_update(id: $id, data: {
+    name: $name,
+    cropType: $cropType,
+    currentMaturityScore: $score
+  })
+}
+
+mutation DeleteZone($id: UUID!)
+@auth(level: USER, insecureReason: "Authenticated users can delete zones") {
+  zone_delete(id: $id)
+}
+
+# ── Sensors ───────────────────────────────────────────────────────────
+mutation CreateSensor($type: String!, $val: Float!, $zoneId: UUID!, $battery: Float, $status: String)
+@auth(level: USER, insecureReason: "Authenticated users can create sensors") {
+  sensor_insert(data: {
+    sensorType: $type,
+    lastReadingValue: $val,
+    zoneId: $zoneId,
+    batteryLevel: $battery,
+    status: $status
+  })
+}
+
+mutation UpdateSensor($id: UUID!, $lastReadingValue: Float, $batteryLevel: Float, $status: String)
+@auth(level: USER, insecureReason: "Authenticated users can update sensors") {
+  sensor_update(id: $id, data: {
+    lastReadingValue: $lastReadingValue,
+    batteryLevel: $batteryLevel,
+    status: $status
+  })
+}
+
+mutation DeleteSensor($id: UUID!)
+@auth(level: USER, insecureReason: "Authenticated users can delete sensors") {
+  sensor_delete(id: $id)
+}
+
+# ── Harvest Tasks ─────────────────────────────────────────────────────
+mutation CreateHarvestTask($status: String!, $date: Date!, $zoneId: UUID!, $assignedTeamName: String, $yieldWeight: Float)
+@auth(level: USER, insecureReason: "Authenticated users can create harvest tasks") {
+  harvestTask_insert(data: {
+    status: $status,
+    scheduledDate: $date,
+    zoneId: $zoneId,
+    assignedTeamName: $assignedTeamName,
+    yieldWeight: $yieldWeight
+  })
+}
+
+mutation UpdateHarvestTask($id: UUID!, $status: String, $scheduledDate: Date, $assignedTeamName: String, $yieldWeight: Float)
+@auth(level: USER, insecureReason: "Authenticated users can update harvest tasks") {
+  harvestTask_update(id: $id, data: {
+    status: $status,
+    scheduledDate: $scheduledDate,
+    assignedTeamName: $assignedTeamName,
+    yieldWeight: $yieldWeight
+  })
+}
+
+mutation DeleteHarvestTask($id: UUID!)
+@auth(level: USER, insecureReason: "Authenticated users can delete harvest tasks") {
+  harvestTask_delete(id: $id)
+}
+
+# ── Yield Records ─────────────────────────────────────────────────────
+mutation CreateYieldRecord($time: Timestamp!, $weight: Float!, $grade: String!, $taskId: UUID!, $notes: String, $storageUnitId: String)
+@auth(level: USER, insecureReason: "Authenticated users can create yield records") {
+  yieldRecord_insert(data: {
+    timestamp: $time,
+    totalWeight: $weight,
+    qualityGrade: $grade,
+    harvestTaskId: $taskId,
+    notes: $notes,
+    storageUnitId: $storageUnitId
+  })
+}
+
+mutation UpdateYieldRecord($id: UUID!, $totalWeight: Float, $qualityGrade: String, $notes: String, $storageUnitId: String)
+@auth(level: USER, insecureReason: "Authenticated users can update yield records") {
+  yieldRecord_update(id: $id, data: {
+    totalWeight: $totalWeight,
+    qualityGrade: $qualityGrade,
+    notes: $notes,
+    storageUnitId: $storageUnitId
+  })
+}
+
+mutation DeleteYieldRecord($id: UUID!)
+@auth(level: USER, insecureReason: "Authenticated users can delete yield records") {
+  yieldRecord_delete(id: $id)
+}

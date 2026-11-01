@@ -1,0 +1,80 @@
+mutation CreateDemoData @transaction {
+  farm_insertMany(data: [
+    {
+      id: "770e8400-e29b-41d4-a716-446655440001",
+      name: "Sunny Meadows",
+      locationCoordinates: "34.05,-118.24",
+      totalAreaSize: 50.5
+    },
+    {
+      id: "770e8400-e29b-41d4-a716-446655440002",
+      name: "Green Valley",
+      locationCoordinates: "40.71,-74.00",
+      totalAreaSize: 120.2
+    }
+  ])
+  zone_insertMany(data: [
+    {
+      id: "880e8400-e29b-41d4-a716-557766550001",
+      farmId: "770e8400-e29b-41d4-a716-446655440001",
+      name: "North Sector",
+      cropType: "Corn",
+      currentMaturityScore: 0.75
+    },
+    {
+      id: "880e8400-e29b-41d4-a716-557766550002",
+      farmId: "770e8400-e29b-41d4-a716-446655440002",
+      name: "East Field",
+      cropType: "Wheat",
+      currentMaturityScore: 0.40
+    }
+  ])
+  sensor_insertMany(data: [
+    {
+      id: "990e8400-e29b-41d4-a716-668877660001",
+      zoneId: "880e8400-e29b-41d4-a716-557766550001",
+      sensorType: "Moisture",
+      lastReadingValue: 22.5,
+      status: "Active"
+    },
+    {
+      id: "990e8400-e29b-41d4-a716-668877660002",
+      zoneId: "880e8400-e29b-41d4-a716-557766550002",
+      sensorType: "Temperature",
+      lastReadingValue: 18.2,
+      status: "Active"
+    }
+  ])
+  harvestTask_insertMany(data: [
+    {
+      id: "aa0e8400-e29b-41d4-a716-779988770001",
+      zoneId: "880e8400-e29b-41d4-a716-557766550001",
+      status: "Pending",
+      scheduledDate: "2024-10-15",
+      assignedTeamName: "Alpha"
+    },
+    {
+      id: "aa0e8400-e29b-41d4-a716-779988770002",
+      zoneId: "880e8400-e29b-41d4-a716-557766550002",
+      status: "Scheduled",
+      scheduledDate: "2024-11-01",
+      assignedTeamName: "Beta"
+    }
+  ])
+  yieldRecord_insertMany(data: [
+    {
+      id: "bb0e8400-e29b-41d4-a716-880099880001",
+      harvestTaskId: "aa0e8400-e29b-41d4-a716-779988770001",
+      timestamp: "2024-10-16T10:00:00Z",
+      totalWeight: 1500.5,
+      qualityGrade: "A"
+    },
+    {
+      id: "bb0e8400-e29b-41d4-a716-880099880002",
+      harvestTaskId: "aa0e8400-e29b-41d4-a716-779988770002",
+      timestamp: "2024-11-02T09:30:00Z",
+      totalWeight: 800.0,
+      qualityGrade: "B"
+    }
+  ])
+}

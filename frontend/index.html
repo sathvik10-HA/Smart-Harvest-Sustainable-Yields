@@ -1,0 +1,2067 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Harvest — Spectral Crop Guardianship for Sustainable Yields</title>
+  <meta name="description" content="Premium agricultural intelligence platform. Monitor crop health, NDVI satellite data, soil IoT sensors, weather forecasts and AI-powered farming recommendations.">
+  <meta name="theme-color" content="#16a34a">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.css" />
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./agri-telemetry.css">
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════════════════════════
+     LOGIN PAGE
+══════════════════════════════════════════════════════════════════ -->
+<div id="loginPage" class="farm-login-page">
+  <!-- Required by JS compatibility -->
+  <div class="farm-login-body">
+
+    <!-- Left hero panel -->
+    <div class="farm-login-left">
+      <div class="farm-login-brand-mark">
+        <svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect width="32" height="32" rx="8" fill="rgba(163,230,53,0.15)"/>
+          <path d="M16 4C16 4 8 10 8 18C8 22.4183 11.5817 26 16 26C20.4183 26 24 22.4183 24 18C24 10 16 4 16 4Z" fill="#a3e635"/>
+          <path d="M16 14V26" stroke="#14532d" stroke-width="2" stroke-linecap="round"/>
+          <path d="M16 18L12 14" stroke="#14532d" stroke-width="2" stroke-linecap="round"/>
+          <path d="M16 21L20 17" stroke="#14532d" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <div>
+          <span class="farm-login-brand-name" data-i18n="brand.name">Smart Harvest</span>
+          <span class="farm-login-brand-sub" data-i18n="brand.tagline">Spectral Crop Guardianship</span>
+        </div>
+      </div>
+      <h1 class="farm-login-headline" data-i18n="login.headline">
+        Grow smarter with<br><em>satellite intelligence</em>
+      </h1>
+      <p class="farm-login-subline" data-i18n="login.subline">
+        AI-powered crop monitoring using Sentinel-2 satellite imagery, IoT soil sensors, and real-time weather analytics — designed for modern farmers.
+      </p>
+      <div class="farm-login-stats">
+        <div class="farm-login-stat">
+          <span class="farm-login-stat-val">38+</span>
+          <span class="farm-login-stat-label" data-i18n="login.stat.diseases">Crop diseases detected</span>
+        </div>
+        <div class="farm-login-stat">
+          <span class="farm-login-stat-val">10m</span>
+          <span class="farm-login-stat-label" data-i18n="login.stat.resolution">Satellite resolution</span>
+        </div>
+        <div class="farm-login-stat">
+          <span class="farm-login-stat-val">24/7</span>
+          <span class="farm-login-stat-label" data-i18n="login.stat.monitoring">Live monitoring</span>
+        </div>
+      </div>
+      <!-- decorative crop rows -->
+      <div class="farm-login-fields" aria-hidden="true">
+        <div class="farm-login-field-row" style="height:45%"></div>
+        <div class="farm-login-field-row" style="height:65%"></div>
+        <div class="farm-login-field-row" style="height:80%"></div>
+        <div class="farm-login-field-row" style="height:55%"></div>
+        <div class="farm-login-field-row" style="height:90%"></div>
+        <div class="farm-login-field-row" style="height:70%"></div>
+        <div class="farm-login-field-row" style="height:40%"></div>
+        <div class="farm-login-field-row" style="height:60%"></div>
+      </div>
+    </div>
+
+    <!-- Right login card -->
+    <div class="farm-login-right">
+      <div class="farm-login-right-header">
+        <h2 id="loginHeading">Welcome back</h2>
+        <p>Sign in to your precision agriculture dashboard</p>
+      </div>
+
+      <!-- Role switcher -->
+      <div class="role-switcher" role="group" aria-label="Select login role">
+        <button type="button" class="role-tab" data-role="User" onclick="switchLoginRole('User')" aria-pressed="false" data-i18n="login.roleFarmer">Farmer</button>
+        <button type="button" class="role-tab" data-role="Employee" onclick="switchLoginRole('Employee')" aria-pressed="false">Officer</button>
+        <button type="button" class="role-tab active" data-role="Admin" onclick="switchLoginRole('Admin')" aria-pressed="true" data-i18n="login.roleAdmin">Admin</button>
+      </div>
+
+      <!-- Auth mode toggle -->
+      <div class="auth-mode-toggle" role="group" aria-label="Authentication mode">
+        <button type="button" class="auth-tab active" id="authTabLogin" onclick="switchAuthMode('login')" data-i18n="login.signIn">Sign In</button>
+        <button type="button" class="auth-tab" id="authTabRegister" onclick="switchAuthMode('register')" data-i18n="login.register">Register</button>
+        <button type="button" class="auth-tab" id="authTabPhone" onclick="switchAuthMode('phone')" data-i18n="login.phone">Phone OTP</button>
+      </div>
+
+      <!-- Auth error display -->
+      <div id="authErrorMsg" class="auth-error" style="display:none;" role="alert"></div>
+
+      <!-- ── Email/Password Login Form ── -->
+      <form id="farmLoginForm" class="farm-login-form" onsubmit="handleFarmLogin(event)">
+        <div class="field-group">
+          <label class="field-label" for="loginEmail" data-i18n="login.email">Email</label>
+          <input type="email" id="loginEmail" class="farm-input" placeholder="farmer@example.com" required autocomplete="email" />
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="loginPassword" data-i18n="login.password">Password</label>
+          <input type="password" id="loginPassword" class="farm-input" placeholder="••••••••" required autocomplete="current-password" minlength="6" />
+        </div>
+        <button type="submit" class="farm-login-submit" id="loginSubmitBtn" data-i18n="login.signIn">
+          Sign In
+        </button>
+        <div class="auth-link-row">
+          <a href="#" id="forgotPasswordLink" onclick="handleForgotPassword(event)">Forgot password?</a>
+        </div>
+      </form>
+
+      <!-- ── Registration Form ── -->
+      <form id="registerForm" class="farm-login-form" style="display:none;" onsubmit="handleRegister(event)">
+        <div class="field-group">
+          <label class="field-label" for="registerName">Full Name</label>
+          <input type="text" id="registerName" class="farm-input" placeholder="Ramesh Kumar" required autocomplete="name" />
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="registerEmail">Email</label>
+          <input type="email" id="registerEmail" class="farm-input" placeholder="farmer@example.com" required autocomplete="email" />
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="registerPassword">Password</label>
+          <input type="password" id="registerPassword" class="farm-input" placeholder="Min 6 characters" required autocomplete="new-password" minlength="6" />
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="registerPhone">Phone (optional)</label>
+          <input type="tel" id="registerPhone" class="farm-input" placeholder="+919876543210" autocomplete="tel" />
+        </div>
+        <button type="submit" class="farm-login-submit" id="registerSubmitBtn">
+          Create Account
+        </button>
+      </form>
+
+      <!-- ── Phone OTP Form ── -->
+      <form id="phoneOtpForm" class="farm-login-form" style="display:none;" onsubmit="handlePhoneOtp(event)">
+        <div class="field-group" id="phoneInputGroup">
+          <label class="field-label" for="phoneNumber">Phone Number</label>
+          <input type="tel" id="phoneNumber" class="farm-input" placeholder="+919876543210" required />
+        </div>
+        <div class="field-group" id="otpInputGroup" style="display:none;">
+          <label class="field-label" for="otpCode">Enter OTP</label>
+          <input type="text" id="otpCode" class="farm-input" placeholder="123456" maxlength="6" inputmode="numeric" pattern="[0-9]*" />
+        </div>
+        <button type="submit" class="farm-login-submit" id="phoneOtpBtn">
+          Send OTP
+        </button>
+      </form>
+      <div id="recaptcha-container"></div>
+
+      <!-- ── Google Sign-In ── -->
+      <div class="auth-divider">
+        <span data-i18n="login.orContinue">or continue with</span>
+      </div>
+      <button type="button" class="google-signin-btn" id="googleSignInBtn" onclick="handleGoogleSignIn()" data-i18n="login.signInGoogle">
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 01-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" fill="#4285F4"/>
+          <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+          <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
+          <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+        </svg>
+        Sign in with Google
+      </button>
+
+      <div class="farm-login-footer">
+        <span data-i18n="login.newUser">New to Smart Harvest?</span>
+        <a href="#" onclick="switchAuthMode('register');return false;" data-i18n="login.createAccount">Create Account</a>
+        <span>·</span>
+        <a href="#" onclick="showHero();return false;" data-i18n="login.explore">Explore Platform</a>
+      </div>
+    </div>
+
+  </div><!-- /.farm-login-body -->
+</div><!-- /#loginPage -->
+
+
+<!-- ══════════════════════════════════════════════════════════════════
+     HERO LANDING PAGE
+══════════════════════════════════════════════════════════════════ -->
+<div id="heroPage" class="hero-page" style="display:none;">
+
+  <aside class="hero-sidebar">
+    <div class="hero-logo-wrap">
+      <svg width="30" height="30" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <circle cx="16" cy="16" r="16" fill="#a3e635" opacity="0.12"/>
+        <path d="M16 4C16 4 8 10 8 18C8 22.4183 11.5817 26 16 26C20.4183 26 24 22.4183 24 18C24 10 16 4 16 4Z" fill="#a3e635"/>
+        <path d="M16 14V26" stroke="#14532d" stroke-width="1.8" stroke-linecap="round"/>
+        <path d="M16 18L12 14" stroke="#14532d" stroke-width="1.8" stroke-linecap="round"/>
+        <path d="M16 21L20 17" stroke="#14532d" stroke-width="1.8" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div class="hero-year">SMART HARVEST · 2026</div>
+    <div class="hero-sidebar-content">
+      <h1 class="hero-title">Precision<br>Agriculture<br>Intelligence</h1>
+      <div class="hero-divider"></div>
+      <p class="hero-desc">Satellite-powered crop health monitoring, AI disease detection, and real-time IoT soil sensing — built for farmers who demand data.</p>
+    </div>
+    <button id="enterDashboard" class="hero-enter-btn" aria-label="Enter Dashboard">Enter Dashboard →</button>
+  </aside>
+
+  <div class="hero-main">
+    <div class="hero-bg">
+      <img
+        src="https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=1600&auto=format&fit=crop&q=80"
+        alt="Aerial view of agricultural fields"
+        class="hero-bg-img"
+        onerror="this.style.display='none'"
+      />
+      <div class="hero-bg-overlay"></div>
+    </div>
+
+    <nav class="hero-nav" aria-label="Hero navigation">
+      <span class="hero-counter" aria-live="polite">01<span class="hero-counter-total">/12</span></span>
+      <div class="hero-nav-links">
+        <button class="hero-nav-btn active" data-hero-view="home">Home</button>
+        <button class="hero-nav-btn" data-hero-view="track">Track</button>
+        <button class="hero-nav-btn" data-hero-view="services">Services</button>
+        <button class="hero-nav-btn" data-hero-view="how">How It Works</button>
+      </div>
+    </nav>
+
+    <div class="hero-arrows" aria-label="Slide navigation">
+      <button class="hero-arrow" id="heroPrev" aria-label="Previous slide">&#8592;</button>
+      <button class="hero-arrow hero-arrow-dark" id="heroNext" aria-label="Next slide">&#8594;</button>
+    </div>
+
+    <div class="hero-cards" role="list">
+      <div class="hero-card hero-card-1" role="listitem">
+        <span class="hero-tag">PROVEN RESULTS</span>
+        <p class="hero-card-text">Agricultural solutions backed by satellite science and field-tested AI</p>
+        <a class="hero-card-link" href="#" onclick="enterDashboard();return false;">Explore Platform <span>→</span></a>
+      </div>
+      <div class="hero-card hero-card-2" role="listitem">
+        <span class="hero-tag">TAILORED APPROACH</span>
+        <p class="hero-card-text">Every farm is unique. Our AI adapts to your crop, soil, and climate.</p>
+        <a class="hero-card-link" href="#" onclick="enterDashboard();return false;">Learn More <span>→</span></a>
+      </div>
+      <div class="hero-card hero-card-3 hero-card-dark" role="listitem">
+        <span class="hero-tag hero-tag-lime">SUSTAINABILITY</span>
+        <p class="hero-card-text">Optimize resources, reduce waste, protect your soil for future seasons.</p>
+        <a class="hero-card-link hero-card-link-light" href="#" onclick="enterDashboard();return false;">Get Started <span>→</span></a>
+      </div>
+    </div>
+
+    <button class="hero-cta-fab" onclick="enterDashboard()" aria-label="Enter Dashboard">→</button>
+  </div>
+</div><!-- /#heroPage -->
+
+
+<!-- ══════════════════════════════════════════════════════════════════
+     MAIN DASHBOARD APPLICATION
+══════════════════════════════════════════════════════════════════ -->
+<div id="appDashboard" class="app-shell" style="display:none;">
+
+  <!-- ── Sidebar (desktop) ── -->
+  <aside class="app-sidebar" aria-label="Main navigation">
+    <div class="sidebar-header">
+      <div class="sidebar-brand">
+        <div class="sidebar-brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 32 32" fill="none">
+            <path d="M16 4C16 4 8 10 8 18C8 22.4183 11.5817 26 16 26C20.4183 26 24 22.4183 24 18C24 10 16 4 16 4Z" fill="#10b981"/>
+            <path d="M16 14V26" stroke="#0d3826" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M16 18L12 14" stroke="#0d3826" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M16 21L20 17" stroke="#0d3826" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="sidebar-brand-text">
+          <span class="sidebar-brand-name">Smart Harvest</span>
+          <span class="sidebar-brand-sub">Live Sat-Link Active</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Primary Action: Field Diagnostics CTA -->
+    <button class="sidebar-cta-diagnostics" onclick="activateView('scanner')" type="button">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+      Field Diagnostics
+    </button>
+
+    <nav class="sidebar-nav" aria-label="Dashboard sections">
+      <div class="sidebar-nav-group">
+        <button class="sidebar-btn" data-target="home" type="button" aria-label="Dashboard">
+          <svg class="sidebar-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+          Dashboard
+        </button>
+        <button class="sidebar-btn" data-target="fields" type="button" aria-label="Field Map">
+          <svg class="sidebar-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+          Field Map
+        </button>
+        <button class="sidebar-btn active" data-target="scanner" type="button" aria-label="Disease Scanner">
+          <svg class="sidebar-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          Disease Scanner
+        </button>
+        <button class="sidebar-btn" data-target="weather" type="button" aria-label="Weather Forecast">
+          <svg class="sidebar-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H9a7 7 0 117-7c0 3.86-3.14 7-7 7z"/><path d="M10 2v3M4.22 4.22l2.12 2.12M2 10h3"/></svg>
+          Weather Forecast
+        </button>
+        <button class="sidebar-btn" data-target="settings" type="button" aria-label="Settings">
+          <svg class="sidebar-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+          Settings
+        </button>
+      </div>
+    </nav>
+
+    <!-- Sidebar Footer: Farmer Profile -->
+    <div class="sidebar-footer">
+      <div class="farmer-profile-card">
+        <div class="farmer-avatar" aria-hidden="true">
+          🌱
+          <span class="online-indicator"></span>
+        </div>
+        <div class="farmer-info">
+          <span class="farmer-title">Farmer Profile</span>
+          <span class="farmer-id">Agronomist ID #892</span>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ── Main content area ── -->
+  <div class="content" id="mainContent">
+
+    <!-- ── Top Header ── -->
+    <header class="top-nav">
+      <div class="top-nav-left">
+        <div class="sector-breadcrumb">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          <span>Valley Creek Ranch - Sector 4</span>
+          <span style="font-size:0.75rem;color:var(--agri-text-muted);">▾</span>
+        </div>
+        <div class="sector-sub-tabs">
+          <span style="color:var(--agri-border);font-weight:300;">/</span>
+          <button class="sub-tab-pill active" id="subTabBayOrStation" onclick="activateView('scanner')">Pathology Bay C</button>
+          <button class="sub-tab-pill" id="subTabFieldView" onclick="activateView('fields')">Field View</button>
+          <button class="sub-tab-pill underlined" id="subTabLiveSensors" onclick="activateView('weather')">Live Sensors</button>
+          <button class="sub-tab-pill" id="subTabIrrigationLog" onclick="activateView('soil')">Irrigation Log</button>
+        </div>
+      </div>
+
+      <div class="top-nav-right">
+        <div class="weather-chip-pill">
+          <span>☀️</span>
+          <span>24°C Sunny</span>
+        </div>
+        <button class="deploy-drone-btn" type="button" onclick="openDroneDispatchModal()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+          Deploy Drone
+        </button>
+        <button class="header-btn" id="notifToggle" type="button" aria-label="Notifications" title="Notifications" aria-expanded="false">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+          <span class="header-notif-dot" aria-hidden="true"></span>
+        </button>
+        <button class="header-btn" id="refreshWeather" type="button" aria-label="Refresh telemetry" title="Refresh" onclick="if(window.initAgriTelemetryUI) initAgriTelemetryUI();">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg>
+        </button>
+        <select class="header-lang-select" id="langSelect" aria-label="Language selector">
+          <option value="en">🌐 English</option>
+          <option value="hi">🌐 हिन्दी</option>
+          <option value="kn">🌐 ಕನ್ನಡ</option>
+          <option value="ta">🌐 தமிழ்</option>
+          <option value="te">🌐 తెలుగు</option>
+          <option value="ml">🌐 മലയാളം</option>
+        </select>
+        <button class="dark-toggle" id="darkModeToggle" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">
+          <svg id="darkModeIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Notifications panel -->
+    <div class="notif-panel" id="notifPanel" role="dialog" aria-label="Notifications" aria-modal="true">
+      <div class="notif-header">
+        <h4>Notifications</h4>
+        <button class="icon-btn" id="notifClose" type="button" aria-label="Close notifications">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="notif-item">
+        <div class="notif-dot" style="background:var(--warning)"></div>
+        <div>
+          <div class="notif-text">High humidity detected — fungal risk elevated</div>
+          <div class="notif-time">2 hours ago</div>
+        </div>
+      </div>
+      <div class="notif-item">
+        <div class="notif-dot" style="background:var(--primary)"></div>
+        <div>
+          <div class="notif-text">NDVI analysis complete for Mandya Field #1</div>
+          <div class="notif-time">5 hours ago</div>
+        </div>
+      </div>
+      <div class="notif-item">
+        <div class="notif-dot" style="background:var(--sky-500)"></div>
+        <div>
+          <div class="notif-text">Rainfall expected tomorrow — irrigation postponed</div>
+          <div class="notif-time">Yesterday</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Views container ── -->
+    <main class="content-inner" id="contentInner" role="main">
+
+      <!-- ═══════════════════════════════════════════════════════
+           1. HOME — Dashboard
+      ═══════════════════════════════════════════════════════ -->
+      <section id="home" class="view active" aria-labelledby="homeTitle">
+
+        <!-- Hero banner -->
+        <div class="dash-hero">
+          <div class="dash-hero-text">
+            <h2 id="homeTitle" data-i18n="dash.greeting">Good Morning, Farmer 👋</h2>
+            <p data-i18n="dash.subtitle">Real-time crop intelligence &amp; satellite telemetry — Mandya Field #1</p>
+          </div>
+          <div class="dash-hero-right">
+            <div class="dash-hero-badge">
+              <span class="status-dot" aria-hidden="true"></span>
+              <span data-i18n="dash.liveData">Live Data</span>
+            </div>
+          </div>
+          <div class="dash-hero-fields" aria-hidden="true">
+            <div class="dash-hero-field-row" style="height:40%"></div>
+            <div class="dash-hero-field-row" style="height:65%"></div>
+            <div class="dash-hero-field-row" style="height:80%"></div>
+            <div class="dash-hero-field-row" style="height:55%"></div>
+            <div class="dash-hero-field-row" style="height:90%"></div>
+            <div class="dash-hero-field-row" style="height:70%"></div>
+            <div class="dash-hero-field-row" style="height:45%"></div>
+          </div>
+        </div>
+
+        <!-- KPI Stats Row -->
+        <div class="stats-row" role="list" aria-label="Key performance indicators">
+          <div class="stat-card" role="listitem">
+            <div class="stat-icon stat-icon-blue" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 14.76V3.5a2.5 2.5 0 00-5 0v11.26a4.5 4.5 0 105 0z"/></svg>
+            </div>
+            <div class="stat-info">
+              <span class="stat-val" id="weatherTemp">28°C</span>
+              <span class="stat-label" data-i18n="dash.temperature">Temperature</span>
+            </div>
+          </div>
+          <div class="stat-card" role="listitem">
+            <div class="stat-icon stat-icon-teal" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.69l5.66 5.66a8 8 0 11-11.31 0z"/></svg>
+            </div>
+            <div class="stat-info">
+              <span class="stat-val" id="weatherHumidity">65%</span>
+              <span class="stat-label" data-i18n="dash.humidity">Humidity</span>
+            </div>
+          </div>
+          <div class="stat-card" role="listitem">
+            <div class="stat-icon stat-icon-lime" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+            </div>
+            <div class="stat-info">
+              <span class="stat-val" id="homeMeanNdvi">0.72</span>
+              <span class="stat-label" data-i18n="dash.meanNdvi">Mean NDVI</span>
+            </div>
+          </div>
+          <div class="stat-card" role="listitem">
+            <div class="stat-icon stat-icon-green" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            </div>
+            <div class="stat-info">
+              <span class="stat-val" id="homeHealthyPct">78%</span>
+              <span class="stat-label">Crop Health</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Weather + NDVI cards -->
+        <div class="dashboard-grid">
+          <article class="card weather-card">
+            <div class="card-header">
+              <div class="card-header-left">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2" aria-hidden="true"><path d="M17.5 19H9a7 7 0 117-7c0 3.86-3.14 7-7 7z"/></svg>
+                <h3>Field Weather</h3>
+              </div>
+              <button id="refreshWeather" class="icon-btn" type="button" aria-label="Refresh weather data" title="Refresh">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg>
+              </button>
+            </div>
+            <div class="weather-main">
+              <span class="weather-temp" id="weatherTemp2">28°C</span>
+              <span class="weather-desc" id="weatherDesc">Partly Cloudy ⛅</span>
+            </div>
+            <div class="weather-row">
+              <div class="weather-item">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="2" aria-hidden="true"><path d="M12 2.69l5.66 5.66a8 8 0 11-11.31 0z"/></svg>
+                <span class="weather-item-label">Humidity</span>
+                <strong id="weatherHumidity2">65%</strong>
+              </div>
+              <div class="weather-item">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="2" aria-hidden="true"><path d="M9.59 4.59A2 2 0 1111 8H2m10.59 11.41A2 2 0 1014 16H2m15.73-8.27A2.5 2.5 0 1119.5 12H2"/></svg>
+                <span class="weather-item-label">Wind</span>
+                <strong id="weatherWind">12 km/h</strong>
+              </div>
+            </div>
+          </article>
+
+          <article class="card ndvi-card">
+            <div class="card-header">
+              <div class="card-header-left">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2" aria-hidden="true"><path d="M3 3v18h18"/><path d="M18.7 8l-5.1 5.2-2.8-2.7L7 14.3"/></svg>
+                <h3>Vegetation Vigor</h3>
+              </div>
+            </div>
+            <div class="ndvi-bar-wrap">
+              <div class="ndvi-bar-labels">
+                <span class="ndvi-pct" id="homeHealthyPct2">78%</span>
+                <span class="ndvi-sub" id="homeMeanNdvi2">Mean NDVI: 0.72</span>
+              </div>
+              <div class="progress-track" role="progressbar" aria-valuenow="72" aria-valuemin="0" aria-valuemax="100" aria-label="NDVI health score">
+                <div id="homeNdviBar" class="progress-fill" style="width:72%"></div>
+              </div>
+              <div class="ndvi-legend-row" aria-label="NDVI legend">
+                <span class="ndvi-leg ndvi-leg-green">Healthy</span>
+                <span class="ndvi-leg ndvi-leg-yellow">Moderate</span>
+                <span class="ndvi-leg ndvi-leg-red">Stress</span>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="section-title">
+          <h3>Quick Actions</h3>
+        </div>
+        <div class="quick-actions-grid">
+          <button class="quick-card" data-target="scanner" type="button" aria-label="AI Disease Scanner">
+            <div class="quick-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>
+            </div>
+            <span class="quick-label">Scan Leaf</span>
+            <span class="quick-sub">AI Disease Detection</span>
+          </button>
+          <button class="quick-card" data-target="ndvi" type="button" aria-label="NDVI Satellite Analysis">
+            <div class="quick-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+            </div>
+            <span class="quick-label">NDVI Analysis</span>
+            <span class="quick-sub">Satellite Telemetry</span>
+          </button>
+          <button class="quick-card" data-target="fields" type="button" aria-label="Field Boundary Mapping">
+            <div class="quick-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+            </div>
+            <span class="quick-label">Map Field</span>
+            <span class="quick-sub">Boundary Plotting</span>
+          </button>
+        </div>
+
+        <!-- Smart Advisory (home snapshot) -->
+        <div class="section-title">
+          <h3>Smart Advisory</h3>
+          <span class="section-badge">3 alerts</span>
+        </div>
+        <div class="advisory-list" id="recommendationList" aria-label="Agricultural recommendations">
+          <div class="advisory-item advisory-blue">
+            <div class="advisory-icon" aria-hidden="true">💧</div>
+            <div class="advisory-body">
+              <strong>Irrigation</strong>
+              <p>Apply 20mm water over the next 2 days for optimal soil moisture.</p>
+            </div>
+          </div>
+          <div class="advisory-item advisory-green">
+            <div class="advisory-icon" aria-hidden="true">🧪</div>
+            <div class="advisory-body">
+              <strong>Fertilizer</strong>
+              <p>Maintain nitrogen levels; add organic potash booster this week.</p>
+            </div>
+          </div>
+          <div class="advisory-item advisory-orange">
+            <div class="advisory-icon" aria-hidden="true">🛡️</div>
+            <div class="advisory-body">
+              <strong>Disease Protection</strong>
+              <p>Low fungal risk detected today. Monitor humidity for 48 hrs.</p>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ═══════════════════════════════════════════════════════
+           2. FIELDS — Farm Mapping
+      ═══════════════════════════════════════════════════════ -->
+      <section id="fields" class="view" aria-labelledby="fieldsTitle">
+        <div class="view-header">
+          <div>
+            <h2 id="fieldsTitle">Farm Mapping &amp; Plots</h2>
+            <p class="view-sub">Click on the map to draw a polygon boundary for your field.</p>
+          </div>
+          <button id="loadFarms" class="btn btn-outline" type="button">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg>
+            Sync Fields
+          </button>
+        </div>
+
+        <div class="fields-grid">
+          <article class="card map-card">
+            <div class="map-header">
+              <span class="map-label">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                Field Boundary Map
+              </span>
+              <div class="map-metrics-row">
+                <span id="geoAreaBadge" class="map-metric-pill">📐 0.00 ha (0.00 ac)</span>
+                <span id="geoPerimBadge" class="map-metric-pill">Perimeter: 0 m</span>
+              </div>
+            </div>
+            <div id="farmMapLeaflet" class="farm-leaflet-map" style="height:500px;width:100%;position:relative;" aria-label="Interactive field boundary map"></div>
+          </article>
+
+          <div class="card form-card">
+            <h3 class="form-title">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              Register Field
+            </h3>
+            <form id="farmForm">
+              <div style="display:flex;flex-direction:column;gap:0.875rem;">
+                <div class="field-group">
+                  <label class="field-label" for="farmName">Farm Name</label>
+                  <input class="field-input" id="farmName" name="farmName" value="Mandya Field #1" required minlength="2" placeholder="e.g. North Block A" autocomplete="off"/>
+                </div>
+                <div class="field-group">
+                  <label class="field-label" for="cropType">Crop Type</label>
+                  <input class="field-input" id="cropType" name="cropType" value="Sugarcane" required placeholder="e.g. Sugarcane, Maize" autocomplete="off"/>
+                </div>
+                <div class="field-group">
+                  <label class="field-label" for="growthStage">Growth Stage</label>
+                  <select class="field-input" id="growthStage" name="growthStage">
+                    <option>Vegetative</option>
+                    <option>Flowering</option>
+                    <option>Fruiting</option>
+                    <option>Harvest Ready</option>
+                  </select>
+                </div>
+                <div class="date-row">
+                  <div class="field-group">
+                    <label class="field-label" for="sowingDate">Sowing Date</label>
+                    <input class="field-input" id="sowingDate" name="sowingDate" type="date" required/>
+                  </div>
+                  <div class="field-group">
+                    <label class="field-label" for="harvestDate">Harvest Date</label>
+                    <input class="field-input" id="harvestDate" name="harvestDate" type="date" required/>
+                  </div>
+                </div>
+                <p id="pointCount" class="point-count">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                  0 boundary points selected
+                </p>
+                <div class="btn-row">
+                  <button id="resetBoundary" class="btn btn-danger btn-sm" type="button">Reset</button>
+                  <button id="saveFarm" class="btn btn-primary" type="submit">Save Field</button>
+                </div>
+              </div>
+            </form>
+            <div id="farmsList" class="farms-list" aria-label="Registered fields" aria-live="polite"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══════════════════════════════════════════════════════
+           3. SCANNER — Plant Disease Scanner
+      ═══════════════════════════════════════════════════════ -->
+      <section id="scanner" class="view" aria-labelledby="scannerTitle">
+        <!-- Header matching Image 1 -->
+        <div class="scanner-view-header">
+          <div class="scanner-title-group">
+            <h2 id="scannerTitle">
+              Plant Disease Scanner
+              <span class="spectral-net-badge">SPECTRAL NEURAL NET ONLINE</span>
+            </h2>
+            <p>Autonomous multispectral leaf lesion detection and bio-pathological vector classification.</p>
+          </div>
+          <div class="ai-engine-chip-card">
+            <div class="ai-engine-chip-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg>
+            </div>
+            <div class="ai-engine-chip-text">
+              <span class="ai-engine-chip-title">AI Engine v4.2 Active <span class="acc-dot">●</span> 98.7% Accuracy</span>
+              <span class="ai-engine-chip-sub">Trained on 45 Crop Pathologies &amp; Fungal Variants</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="scanner-split-grid">
+          <!-- Left Column: Acquisition & Presets & Pipeline -->
+          <div class="scanner-left-col">
+
+            <!-- 1. Source Acquisition -->
+            <article class="agri-card">
+              <div class="agri-card-header">
+                <div class="agri-card-title">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                  Source Acquisition
+                </div>
+                <span class="agri-mono-badge">PAYLOAD SENSOR: OPTICAL RGB-IR</span>
+              </div>
+
+              <div class="agri-dropzone-box" id="agriLeafDropzone">
+                <input type="file" id="leafImageInput" accept="image/*" style="display:none;" />
+                <div class="agri-dropzone-icon">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                </div>
+                <div class="agri-dropzone-title">Drop high-res crop leaf photograph, or browse files</div>
+                <div class="agri-dropzone-formats">SUPPORTED: JPG, PNG, TIFF (UP TO 25MB)</div>
+                <div class="agri-dropzone-tag">✦ Sub-millimeter Micro-cellular Auto-focus</div>
+              </div>
+
+              <!-- Live Camera Viewfinder (Hidden by default, shown when camera is active) -->
+              <div class="camera-view-container" id="cameraViewContainer" style="display:none;">
+                <div class="camera-video-wrapper">
+                  <video id="cameraVideo" class="camera-video" autoplay playsinline muted></video>
+                  <canvas id="cameraCanvas" style="display:none;"></canvas>
+
+                  <!-- Viewfinder HUD Overlays -->
+                  <div class="camera-hud-overlay">
+                    <div class="camera-top-bar">
+                      <span class="camera-live-badge">
+                        <span class="camera-pulsing-dot"></span>
+                        LIVE OPTICAL SENSOR
+                      </span>
+                      <div class="camera-top-actions">
+                        <button type="button" class="cam-tool-btn" id="flipCameraBtn" title="Switch between front and back camera" aria-label="Switch camera" style="display:none;">
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 16v4a2 2 0 01-2 2H6a2 2 0 01-2-2v-4"/><path d="M4 8V4a2 2 0 012-2h12a2 2 0 012 2v4"/><polyline points="16 12 12 8 8 12"/><polyline points="8 12 12 16 16 12"/></svg>
+                          <span>Flip</span>
+                        </button>
+                        <button type="button" class="cam-tool-btn cam-close-icon" id="closeCameraBtn" title="Close live camera" aria-label="Close camera">
+                          ✕
+                        </button>
+                      </div>
+                    </div>
+
+                    <!-- Laser Scanning Line -->
+                    <div class="camera-scanner-laser"></div>
+
+                    <!-- Targeting Crosshairs / Reticle -->
+                    <div class="camera-viewfinder-reticle">
+                      <div class="reticle-corner tl"></div>
+                      <div class="reticle-corner tr"></div>
+                      <div class="reticle-corner bl"></div>
+                      <div class="reticle-corner br"></div>
+                      <div class="reticle-center-cross"></div>
+                    </div>
+
+                    <div class="camera-leaf-guide">
+                      Position leaf inside crosshairs &amp; tap Capture
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Action Bar -->
+                <div class="camera-view-actions">
+                  <button class="btn btn-camera-cancel" id="cancelCameraBtn" type="button">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                    Close
+                  </button>
+
+                  <button class="btn btn-camera-capture" id="capturePhotoBtn" type="button">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>
+                    Capture &amp; Diagnose Leaf
+                  </button>
+                </div>
+              </div>
+
+              <!-- Camera status message / alert banner -->
+              <div class="camera-status-msg" id="cameraStatusMsg" style="display:none;" role="alert"></div>
+
+              <div class="dropzone-quick-btns">
+                <button class="dropzone-btn" id="agriCameraCaptureBtn" type="button">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                  <span id="agriCameraBtnLabel">Live Camera Scan</span>
+                </button>
+                <button class="dropzone-btn live-stream-btn" id="agriDroneStreamBtn" type="button">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4.93 4.93a10 10 0 0 1 14.14 0"/><path d="M7.76 7.76a6 6 0 0 1 8.48 0"/><circle cx="12" cy="12" r="2"/></svg>
+                  <span class="live-green-dot"></span> Live Drone Stream
+                </button>
+              </div>
+            </article>
+
+            <!-- 2. Demo Diagnostic Presets -->
+            <article class="agri-card">
+              <div class="agri-card-header">
+                <div class="agri-card-title">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 2v7.31L4.69 17.5a2 2 0 001.69 3h11.24a2 2 0 001.69-3L14 9.31V2"/></svg>
+                  Demo Diagnostic Presets
+                </div>
+                <span class="agri-mono-badge">SELECT TO INJECT</span>
+              </div>
+
+              <div class="presets-grid">
+                <!-- 1: Corn -->
+                <div class="preset-card" data-preset="corn">
+                  <div class="preset-thumb-wrap">
+                    <img src="assets/corn_blight.jpg" alt="Corn Leaf Blight" />
+                    <span class="preset-badge-tag">SAMPLE</span>
+                  </div>
+                  <div class="preset-name">Corn N...</div>
+                  <div class="preset-scientific">Exserohilum</div>
+                </div>
+
+                <!-- 2: Soybean (Active by default) -->
+                <div class="preset-card active" data-preset="soybean">
+                  <div class="preset-thumb-wrap">
+                    <img src="assets/soybean_healthy.jpg" alt="Soybean Leaf" />
+                    <span class="preset-badge-tag active-tag">ACTIVE</span>
+                  </div>
+                  <div class="preset-name">Soybean...</div>
+                  <div class="preset-scientific">Glycine max</div>
+                </div>
+
+                <!-- 3: Tomato -->
+                <div class="preset-card" data-preset="tomato">
+                  <div class="preset-thumb-wrap">
+                    <img src="assets/tomato_blight.jpg" alt="Tomato Leaf" />
+                    <span class="preset-badge-tag">SAMPLE</span>
+                  </div>
+                  <div class="preset-name">Tomato...</div>
+                  <div class="preset-scientific">Phytophthora</div>
+                </div>
+
+                <!-- 4: Canola -->
+                <div class="preset-card" data-preset="canola">
+                  <div class="preset-thumb-wrap">
+                    <img src="assets/canola_healthy.jpg" alt="Healthy Canola" />
+                    <span class="preset-badge-tag healthy-tag">HEALTHY</span>
+                  </div>
+                  <div class="preset-name">Healthy...</div>
+                  <div class="preset-scientific">Brassica napus</div>
+                </div>
+              </div>
+            </article>
+
+            <!-- 3. Background Diagnostic Pipeline -->
+            <article class="agri-card">
+              <div class="agri-card-header">
+                <div class="agri-card-title">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                  Background Diagnostic Pipeline
+                </div>
+                <span class="agri-mono-badge">PIPELINE #04 OPTIMAL</span>
+              </div>
+
+              <div class="pipeline-telemetry-box">
+                <div class="pipeline-metrics-line">
+                  <span>SPECTRAL BANDPASS: 680nm-740nm</span>
+                  <span>GPU TENSOR: 94 FPS</span>
+                </div>
+                <div class="pipeline-segmented-bar">
+                  <div class="pipeline-segment"></div>
+                  <div class="pipeline-segment"></div>
+                  <div class="pipeline-segment"></div>
+                  <div class="pipeline-segment"></div>
+                  <div class="pipeline-segment"></div>
+                  <div class="pipeline-segment"></div>
+                  <div class="pipeline-segment"></div>
+                  <div class="pipeline-segment"></div>
+                  <div class="pipeline-segment"></div>
+                  <div class="pipeline-segment"></div>
+                  <div class="pipeline-segment"></div>
+                  <div class="pipeline-segment"></div>
+                </div>
+                <div class="pipeline-status-footer">
+                  <span>● FULL MESOPHYLL CELLULAR STRUCTURE SCAN NOMINAL</span>
+                  <span>ETA: REAL-TIME</span>
+                </div>
+              </div>
+            </article>
+
+          </div><!-- /.scanner-left-col -->
+
+          <!-- Right Column: Crop Health & Cellular Vigor Analysis -->
+          <div class="scanner-right-col">
+            <article class="agri-card crop-health-card">
+              <div class="agri-card-header">
+                <span class="agri-mono-badge" id="hudAnalysisIdBadge">ANALYSIS ID: SH-2024-1104-SOY</span>
+                <span class="agri-mono-badge" id="hudAllSystemsBadge">● ALL SYSTEMS OPTIMAL</span>
+              </div>
+              <h3 style="font-size:1.15rem;font-weight:800;color:var(--agri-forest);margin-bottom:1.25rem;">
+                Crop Health &amp; Cellular Vigor Analysis
+              </h3>
+
+              <!-- Split View: HUD Leaf Viewfinder + Diagnosis Details -->
+              <div class="vigor-analysis-split">
+                <!-- Left: HUD Viewfinder -->
+                <div class="hud-leaf-container">
+                  <img id="hudLeafImage" class="hud-leaf-img" src="assets/soybean_healthy.jpg" alt="Analyzed Leaf" />
+                  <div class="hud-laser-scan"></div>
+                  <div class="hud-tag top-left" id="hudTagFov">[FOV 120° [OPT-04]]</div>
+                  <div class="hud-tag mid-left-1" id="hudTagChl">[CHLOROPHYLL A/B: 3.12 (OPTIMAL)]</div>
+                  <div class="hud-tag mid-left-2" id="hudTagCell">[CELL INTEGRITY: 99.4%]</div>
+                  <div class="hud-target-reticle"></div>
+                  <div class="hud-target-status" id="hudTagStatus">[STATUS: VIGOROUS - ZERO PATHOGENS]</div>
+                  <div class="hud-tag bottom-left" id="hudTagBottom">[CALIBRATED NOMINAL]</div>
+                </div>
+
+                <!-- Right: Diagnosis Breakdown -->
+                <div class="diagnosis-details-pane">
+                  <div class="diagnosis-complete-header">
+                    <span class="diagnosis-status-pill">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                      DIAGNOSIS COMPLETE
+                    </span>
+                    <div class="healthy-tissue-badge">
+                      <span class="pct-num" id="hudDiagIndexNum">99.1%</span>
+                      <span class="pct-lbl" id="hudDiagIndexLabel">Healthy Tissue Index</span>
+                    </div>
+                  </div>
+
+                  <div class="diagnosis-main-title" id="hudDiagTitle">Optimal Photosynthetic Density</div>
+                  <div class="diagnosis-scientific-sub" id="hudDiagScientific">Soybean (Glycine max) — Cultivar Pioneer A-Series</div>
+                  <p class="diagnosis-desc-paragraph" id="hudDiagDesc">
+                    Optimal Photosynthetic Density — Zero Fungal/Bacterial Lesions Detected. Micro-cellular infrared analysis shows balanced chlorophyll absorption across all trifoliate leaves. Stomatal conductance index is nominal.
+                  </p>
+
+                  <!-- Vigor Meter -->
+                  <div class="vigor-meter-card">
+                    <div class="vigor-meter-top">
+                      <div class="vigor-meter-title">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                        <span>Crop Vigor &amp; Stress Tolerance: Robust</span>
+                      </div>
+                      <span class="vigor-pct-badge" id="hudVigorPctBadge">98% OPTIMAL VIGOR</span>
+                    </div>
+                    <div class="vigor-progress-track">
+                      <div class="vigor-progress-fill" id="hudVigorBarFill" style="width:98%;"></div>
+                    </div>
+                    <div class="vigor-stages-row">
+                      <div class="vigor-stage">STAGE 1: <strong>HEALTHY &amp; ROBUST (&gt;90%)</strong></div>
+                      <div class="vigor-stage">STAGE 2: <strong>STABLE VIGOR (75-90%)</strong></div>
+                      <div class="vigor-stage">STAGE 3: <strong>STRESS ALERT (&lt;75%)</strong></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Agronomic Prescription Accordions -->
+              <div class="prescription-section-title">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M12 11h4M12 16h4M8 11h.01M8 16h.01"/></svg>
+                Agronomic Prescription &amp; Crop Management Plan
+              </div>
+
+              <!-- 1. Preventive Bio-Stimulant Protocol -->
+              <div class="prescription-accordion">
+                <div class="prescription-header">
+                  <div class="prescription-header-left">
+                    <div class="prescription-icon-wrap">🌿</div>
+                    <span id="protoTitle_1">1. Preventive Bio-Stimulant &amp; Micronutrient Protocol</span>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:0.75rem;">
+                    <span class="prescription-tag-badge scheduled" id="protoTag_1">[SCHEDULED]</span>
+                    <span class="accordion-arrow">▲</span>
+                  </div>
+                </div>
+                <div class="prescription-body">
+                  <div class="prescription-callout-box">
+                    <div class="prescription-callout-title">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                      <span id="protoAppTitle_1">Foliar Boron + Zinc Micro-Chelate Foliar Spray</span>
+                    </div>
+                    <div class="prescription-app-label" id="protoAppType_1">APPLICATION: POD FILL OPTIMIZATION &amp; FLOWER RETENTION</div>
+                    <p id="protoAppDesc_1">Targeted micronutrient enhancement to optimize flower setting and maximize seed pod fill during active vegetative expansion.</p>
+                  </div>
+                  <div class="prescription-footer-meta" id="protoAppMeta_1">
+                    SAFETY INTERVAL: 0 DAYS (ORGANIC CERTIFIED) &nbsp;|&nbsp; RAINFAST DURATION: 1 HOUR
+                  </div>
+                </div>
+              </div>
+
+              <!-- 2. Soil Hydration & Evapotranspiration -->
+              <div class="prescription-accordion">
+                <div class="prescription-header">
+                  <div class="prescription-header-left">
+                    <div class="prescription-icon-wrap">💧</div>
+                    <span id="protoTitle_2">2. Soil Hydration &amp; Evapotranspiration Optimization</span>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:0.75rem;">
+                    <span class="prescription-tag-badge active-plan" id="protoTag_2">[ACTIVE]</span>
+                    <span class="accordion-arrow">▼</span>
+                  </div>
+                </div>
+                <div class="prescription-body" style="display:none;">
+                  <p id="protoAppDesc_2">Nominal drip rate: 12mm delivery between 04:00 - 08:00 to sustain root respiration, minimize solar evaporation losses, and maintain soil moisture tension in root zone at -25 kPa.</p>
+                  <div class="prescription-footer-meta" id="protoAppMeta_2">
+                    ZONE: SECTOR 4B &nbsp;|&nbsp; TARGET MOISTURE: 34.2% VWC
+                  </div>
+                </div>
+              </div>
+
+              <!-- 3. Routine Drone Patrol Dispatch -->
+              <div class="prescription-accordion">
+                <div class="prescription-header">
+                  <div class="prescription-header-left">
+                    <div class="prescription-icon-wrap">✈️</div>
+                    <span id="protoTitle_3">3. Routine Multispectral Drone Patrol Dispatch</span>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:0.75rem;">
+                    <span class="prescription-tag-badge standby" id="protoTag_3">[STANDBY]</span>
+                    <span class="accordion-arrow">▼</span>
+                  </div>
+                </div>
+                <div class="prescription-body" style="display:none;">
+                  <div class="drone-schedule-cta-box">
+                    <div>
+                      <div style="font-weight:700;color:var(--agri-forest);" id="protoAppTitle_3">Next Scheduled Autonomous Flyover: Tomorrow at 08:30 AM</div>
+                      <div style="font-family:'JetBrains Mono',monospace;font-size:0.7rem;color:var(--agri-text-muted);" id="protoAppDesc_3">TARGET ENVELOPE: Sector 4B • SENSORS: Multispectral NDVI + Thermal HD</div>
+                    </div>
+                    <button class="confirm-schedule-btn open-drone-modal-btn" type="button">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                      Confirm Schedule (Tomorrow 08:30)
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 4 Metrics Strip at Bottom -->
+              <div class="scanner-metrics-strip">
+                <div class="scanner-metric-item">
+                  <div class="scanner-metric-lbl">GROWTH VELOCITY</div>
+                  <div class="scanner-metric-val" id="metVelocity">+4.8 cm / week</div>
+                </div>
+                <div class="scanner-metric-item">
+                  <div class="scanner-metric-lbl">CANOPY RH</div>
+                  <div class="scanner-metric-val" id="metRh">68% (Optimal)</div>
+                </div>
+                <div class="scanner-metric-item">
+                  <div class="scanner-metric-lbl">STRESS PROXIMITY</div>
+                  <div class="scanner-metric-val" id="metStress">Minimal (0.04)</div>
+                </div>
+                <div class="scanner-metric-item">
+                  <div class="scanner-metric-lbl">PROJECTED YIELD</div>
+                  <div class="scanner-metric-val" id="metYield">$24,200 USD</div>
+                  <div class="scanner-metric-sub" id="metYieldSub">Above Target +8%</div>
+                </div>
+              </div>
+
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══════════════════════════════════════════════════════
+           4. NDVI — Satellite Analysis
+      ═══════════════════════════════════════════════════════ -->
+      <section id="ndvi" class="view" aria-labelledby="ndviTitle">
+        <div class="view-header">
+          <div>
+            <h2 id="ndviTitle">Satellite NDVI Telemetry</h2>
+            <p class="view-sub">Sentinel-2 Multi-Spectral Scanner · 10m resolution</p>
+          </div>
+          <div class="ndvi-header-actions">
+            <!-- Data Source Toggle -->
+            <div class="ndvi-source-toggle" role="radiogroup" aria-label="NDVI data source">
+              <button class="ndvi-src-btn active" data-source="auto" type="button" title="Automatically select best available source">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+                Auto
+              </button>
+              <button class="ndvi-src-btn" data-source="gee" type="button" title="Google Earth Engine">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg>
+                GEE
+              </button>
+              <button class="ndvi-src-btn" data-source="agro" type="button" title="Agromonitoring API">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+                Agro
+              </button>
+            </div>
+            <span class="ndvi-source-badge" id="ndviSourceBadge">Data: Auto</span>
+            <button id="refreshNdvi" class="btn btn-primary" type="button">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg>
+              Analyze NDVI
+            </button>
+          </div>
+        </div>
+
+        <div class="ndvi-grid">
+          <article class="card ndvi-map-card">
+            <div class="ndvi-map-header">
+              <span class="ndvi-map-label">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+                Vegetation Index Map
+              </span>
+              <span class="ndvi-map-date">Sentinel-2 · Today</span>
+            </div>
+            <div id="ndviMap" class="ndvi-map-view" role="img" aria-label="Satellite vegetation index map">
+              <div class="state-container">
+                <div class="state-icon" aria-hidden="true">🛰️</div>
+                <div class="state-title">Satellite Map</div>
+                <p class="state-desc">Click "Analyze NDVI" to load Sentinel-2 imagery for your field boundary.</p>
+              </div>
+            </div>
+            <div class="ndvi-legend" aria-label="NDVI color legend">
+              <div class="legend-item"><span class="legend-dot dense" aria-hidden="true"></span>Dense canopy (&gt;0.6)</div>
+              <div class="legend-item"><span class="legend-dot moderate" aria-hidden="true"></span>Moderate (0.3–0.6)</div>
+              <div class="legend-item"><span class="legend-dot stress" aria-hidden="true"></span>Crop stress (&lt;0.3)</div>
+            </div>
+          </article>
+
+          <article class="card ndvi-stats-card">
+            <h3 class="card-section-title">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2" aria-hidden="true"><path d="M3 3v18h18"/><path d="M18.7 8l-5.1 5.2-2.8-2.7L7 14.3"/></svg>
+              Field Stress Analytics
+            </h3>
+            <div class="ndvi-metric">
+              <div class="ndvi-metric-header">
+                <span class="ndvi-metric-label">Mean NDVI</span>
+                <span class="ndvi-metric-val" id="ndviMean">0.72</span>
+              </div>
+              <div class="ndvi-metric-bar" role="progressbar" aria-valuenow="72" aria-valuemin="0" aria-valuemax="100" aria-label="Mean NDVI">
+                <div class="ndvi-metric-fill ndvi-fill-green" style="width:72%"></div>
+              </div>
+            </div>
+            <div class="ndvi-metric">
+              <div class="ndvi-metric-header">
+                <span class="ndvi-metric-label">Healthy Canopy</span>
+                <span class="ndvi-metric-val ndvi-green" id="healthyArea">72.5%</span>
+              </div>
+              <div class="ndvi-metric-bar" role="progressbar" aria-valuenow="72.5" aria-valuemin="0" aria-valuemax="100" aria-label="Healthy canopy percentage">
+                <div class="ndvi-metric-fill ndvi-fill-green" style="width:72.5%"></div>
+              </div>
+            </div>
+            <div class="ndvi-metric">
+              <div class="ndvi-metric-header">
+                <span class="ndvi-metric-label">Moderate Moisture Stress</span>
+                <span class="ndvi-metric-val ndvi-yellow" id="moderateArea">21.0%</span>
+              </div>
+              <div class="ndvi-metric-bar" role="progressbar" aria-valuenow="21" aria-valuemin="0" aria-valuemax="100" aria-label="Moderate stress percentage">
+                <div class="ndvi-metric-fill ndvi-fill-yellow" style="width:21%"></div>
+              </div>
+            </div>
+            <div class="ndvi-metric">
+              <div class="ndvi-metric-header">
+                <span class="ndvi-metric-label">Severe Chlorophyll Loss</span>
+                <span class="ndvi-metric-val ndvi-red" id="severeArea">6.5%</span>
+              </div>
+              <div class="ndvi-metric-bar" role="progressbar" aria-valuenow="6.5" aria-valuemin="0" aria-valuemax="100" aria-label="Severe stress percentage">
+                <div class="ndvi-metric-fill ndvi-fill-red" style="width:6.5%"></div>
+              </div>
+            </div>
+
+            <div style="margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--border);">
+              <div style="font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--text-muted);margin-bottom:0.625rem;">Crop Status</div>
+              <div class="advisory-item advisory-green" style="padding:0.625rem 0.875rem;">
+                <div class="advisory-icon" style="font-size:1rem;" aria-hidden="true">🌿</div>
+                <div class="advisory-body">
+                  <strong>Healthy — Vegetative Stage</strong>
+                  <p>Maintain current irrigation schedule.</p>
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <!-- NDVI Time-Series Trend Chart -->
+        <article class="card ndvi-timeseries-card" id="ndviTimeseriesCard" style="display:none;">
+          <div class="ndvi-ts-header">
+            <h3 class="card-section-title">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+              NDVI Vegetation Trend
+            </h3>
+            <span class="ndvi-ts-period" id="ndviTsPeriod">Last 180 days</span>
+          </div>
+          <div class="ndvi-ts-chart-wrap">
+            <canvas id="ndviTimeseriesCanvas" width="800" height="220" aria-label="NDVI time-series chart"></canvas>
+            <div class="ndvi-ts-loading" id="ndviTsLoading" style="display:none;">
+              <div class="ndvi-spinner"></div>
+              <span>Loading time-series…</span>
+            </div>
+          </div>
+          <div class="ndvi-ts-legend">
+            <span class="ndvi-ts-leg"><span class="ndvi-ts-dot" style="background:#1a9850;"></span>Mean NDVI</span>
+            <span class="ndvi-ts-leg"><span class="ndvi-ts-dot" style="background:rgba(26,152,80,0.2);"></span>Min–Max Range</span>
+          </div>
+        </article>
+
+        <!-- Satellite Metadata Cards -->
+        <div class="ndvi-metadata-grid" id="ndviMetadataGrid">
+          <div class="ndvi-meta-card">
+            <div class="ndvi-meta-icon" aria-hidden="true">🛰️</div>
+            <div class="ndvi-meta-label">Satellite</div>
+            <div class="ndvi-meta-value" id="metaSatellite">Sentinel-2</div>
+            <div class="ndvi-meta-sub">ESA Copernicus</div>
+          </div>
+          <div class="ndvi-meta-card">
+            <div class="ndvi-meta-icon" aria-hidden="true">📅</div>
+            <div class="ndvi-meta-label">Acquisition Date</div>
+            <div class="ndvi-meta-value" id="metaAcqDate">—</div>
+            <div class="ndvi-meta-sub" id="metaAcqTime"></div>
+          </div>
+          <div class="ndvi-meta-card">
+            <div class="ndvi-meta-icon" aria-hidden="true">📐</div>
+            <div class="ndvi-meta-label">Resolution</div>
+            <div class="ndvi-meta-value" id="metaResolution">10 m</div>
+            <div class="ndvi-meta-sub">Per pixel</div>
+          </div>
+          <div class="ndvi-meta-card">
+            <div class="ndvi-meta-icon" aria-hidden="true">☁️</div>
+            <div class="ndvi-meta-label">Cloud Cover</div>
+            <div class="ndvi-meta-value" id="metaCloudCover">—</div>
+            <div class="ndvi-meta-sub" id="metaCloudQuality">Analyzing…</div>
+          </div>
+          <div class="ndvi-meta-card">
+            <div class="ndvi-meta-icon" aria-hidden="true">📡</div>
+            <div class="ndvi-meta-label">Bands Used</div>
+            <div class="ndvi-meta-value" id="metaBands">B08 &amp; B04</div>
+            <div class="ndvi-meta-sub">NIR &amp; Red</div>
+          </div>
+          <div class="ndvi-meta-card ndvi-meta-card-gee" id="metaGeeCard">
+            <div class="ndvi-meta-icon" aria-hidden="true">🌍</div>
+            <div class="ndvi-meta-label">Data Source</div>
+            <div class="ndvi-meta-value" id="metaDataSource">—</div>
+            <div class="ndvi-meta-sub" id="metaImageCount">—</div>
+          </div>
+        </div>
+      </section>
+
+
+      <!-- ═══════════════════════════════════════════════════════
+           5. WEATHER — Agri-Meteorological Command Center
+      ═══════════════════════════════════════════════════════ -->
+      <section id="weather" class="view" aria-labelledby="weatherTitle">
+        <!-- Urgent Telemetry Alert Banner -->
+        <div class="urgent-alert-banner" id="urgentAlertBanner">
+          <div class="urgent-alert-left">
+            <div class="urgent-alert-icon-wrap">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            </div>
+            <div class="urgent-alert-content">
+              <div class="urgent-alert-tag-row">
+                <span class="urgent-tag-badge">URGENT TELEMETRY ALERT</span>
+                <span class="urgent-alert-effective">Effective: 03:00 - 07:00 AM Tomorrow</span>
+              </div>
+              <div class="urgent-alert-body">
+                <strong>FROST ADVISORY:</strong> Temperatures dropping to <span class="frost-temp">-1°C</span> tomorrow from 03:00 to 07:00 AM. Recommend canopy covers for high-value seedlings and irrigation misting.
+              </div>
+            </div>
+          </div>
+          <div class="urgent-alert-actions">
+            <button class="urgent-action-checklist-btn" id="urgentActionChecklistBtn" type="button">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+              View Action Checklist
+            </button>
+            <button class="urgent-acknowledge-btn" id="urgentAlertAckBtn" type="button">
+              Acknowledge
+            </button>
+          </div>
+        </div>
+
+        <!-- Row 1: Command Center + Flight Telemetry -->
+        <div class="weather-top-grid">
+          <!-- Left Card: Agri-Meteorological Command Center -->
+          <article class="agri-card">
+            <div class="agri-card-header">
+              <div>
+                <div class="agri-card-title">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.5 19H9a7 7 0 117-7c0 3.86-3.14 7-7 7z"/></svg>
+                  Agri-Meteorological Command Center
+                </div>
+                <p style="font-size:0.72rem;color:var(--agri-text-muted);font-family:var(--agri-font-mono);margin-top:2px;">
+                  Continuous Station Sync • Sector 4 Micro-Sensors [Node array WX-8]
+                </p>
+              </div>
+              <span class="agri-mono-badge">SENSOR SYNC 99.8%</span>
+            </div>
+
+            <div class="temp-spray-split">
+              <!-- Temp Block -->
+              <div class="command-temp-block">
+                <div class="command-temp-num">24<span class="command-temp-unit">°C</span></div>
+                <div class="command-temp-details">
+                  <div>Feels like <strong>26°C</strong></div>
+                  <div>Dew Point: <strong>12.8°C</strong></div>
+                  <div class="command-temp-condition">
+                    <span>☀️</span> Mostly Sunny with light agricultural breeze
+                  </div>
+                </div>
+              </div>
+
+              <!-- Spray Window -->
+              <div class="spray-window-card">
+                <div class="spray-window-header">
+                  <div class="spray-window-title">
+                    <span>🌱</span> AGRICULTURAL SPRAY WINDOW
+                  </div>
+                  <span class="agri-mono-badge" style="background:#d1fae5;color:#065f46;border-color:#a7f3d0;">OPTIMAL</span>
+                </div>
+                <p class="spray-window-desc">
+                  Optimal Spraying Conditions for next <strong>6 hours</strong>. Drift risk low; wind shear below threshold.
+                </p>
+                <div class="spray-meter-track">
+                  <div class="spray-meter-fill"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 2x3 Micro-Metrics Grid -->
+            <div class="micro-metrics-grid">
+              <div class="micro-metric-card">
+                <div class="micro-metric-header">
+                  <span>Relative Humidity</span>
+                  <span>💧</span>
+                </div>
+                <div class="micro-metric-val">48%</div>
+                <div class="micro-metric-sub">Normal range</div>
+              </div>
+
+              <div class="micro-metric-card">
+                <div class="micro-metric-header">
+                  <span>Wind Velocity</span>
+                  <span>🌬️</span>
+                </div>
+                <div class="micro-metric-val">14 <span style="font-size:0.8rem;font-weight:600;">km/h</span></div>
+                <div class="micro-metric-sub">WNW • Safe</div>
+              </div>
+
+              <div class="micro-metric-card">
+                <div class="micro-metric-header">
+                  <span>Soil Temp (10cm)</span>
+                  <span>🌡️</span>
+                </div>
+                <div class="micro-metric-val">18.2°C</div>
+                <div class="micro-metric-sub">Active Growth</div>
+              </div>
+
+              <div class="micro-metric-card">
+                <div class="micro-metric-header">
+                  <span>Evapotranspiration (ET0)</span>
+                  <span>🌿</span>
+                </div>
+                <div class="micro-metric-val">4.6 <span style="font-size:0.8rem;font-weight:600;">mm/day</span></div>
+                <div class="micro-metric-sub">Moderate Loss</div>
+              </div>
+
+              <div class="micro-metric-card">
+                <div class="micro-metric-header">
+                  <span>Solar Radiation</span>
+                  <span>☀️</span>
+                </div>
+                <div class="micro-metric-val">780 <span style="font-size:0.8rem;font-weight:600;">W/m²</span></div>
+                <div class="micro-metric-sub">Peak Lux</div>
+              </div>
+
+              <div class="micro-metric-card">
+                <div class="micro-metric-header">
+                  <span>Rain Probability</span>
+                  <span>🌧️</span>
+                </div>
+                <div class="micro-metric-val">12%</div>
+                <div class="micro-metric-sub">Dry Window</div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Right Card: Flight Telemetry Clearance -->
+          <article class="agri-card flight-clearance-card">
+            <div>
+              <div class="agri-card-header">
+                <div class="agri-card-title">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+                  FLIGHT TELEMETRY CLEARANCE
+                </div>
+                <span class="live-green-dot"></span>
+              </div>
+
+              <div class="flight-readiness-title">Drone Spraying Readiness: Grade A</div>
+              <p class="flight-clearance-desc">
+                Atmospheric turbulence index is minimal (TI 1.2). Safe flight envelope confirmed across Sectors 1 through 6 until 18:30 tonight.
+              </p>
+
+              <div class="flight-metrics-list">
+                <div class="flight-metric-row">
+                  <span>Wind Gust Max</span>
+                  <strong>18.4 km/h WNW</strong>
+                </div>
+                <div class="flight-metric-row">
+                  <span>Atmospheric Pressure</span>
+                  <strong>1014.2 hPa (Steady)</strong>
+                </div>
+                <div class="flight-metric-row">
+                  <span>Leaf Wetness Duration</span>
+                  <strong>0.4 hrs (Dry)</strong>
+                </div>
+                <div class="flight-metric-row">
+                  <span>Canopy Inversion Risk</span>
+                  <strong>Negligible</strong>
+                </div>
+              </div>
+
+              <button class="calibrate-anemometer-btn" id="calibrateAnemometerBtn" type="button">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                Calibrate Field Anemometers
+              </button>
+            </div>
+
+            <!-- Ground Probe Array -->
+            <div class="ground-probe-card">
+              <div class="ground-probe-left">
+                <div class="ground-probe-icon">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0M1.42 9a16 16 0 0 1 21.16 0M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01"/></svg>
+                </div>
+                <div class="ground-probe-text">
+                  <strong>GROUND PROBE ARRAY <span style="font-weight:500;color:#059669;font-size:0.7rem;">Batt: 98%</span></strong>
+                  <span>8 of 8 Stations Online • Next mesh telemetry sync in <span id="meshTelemetrySyncCounter">42s</span></span>
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <!-- Row 2: 7-Day Agri-Met Predictive Outlook -->
+        <article class="agri-card forecast-7day-card">
+          <div class="forecast-header-row">
+            <div class="agri-card-title">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              7-Day Agri-Met Predictive Outlook
+            </div>
+            <div class="forecast-legends">
+              <span class="gdd-leg">GDD (Growing Degree Days)</span>
+              <span class="precip-leg">Precip Chance</span>
+            </div>
+          </div>
+
+          <div class="forecast-7day-grid">
+            <!-- Mon (Today) -->
+            <div class="forecast-day-col today-col">
+              <div class="day-header-badge">
+                <span>MON (Today)</span>
+                <span style="color:#10b981;">●</span>
+              </div>
+              <div class="day-weather-icon">☀️</div>
+              <div class="day-condition-name">Sunny</div>
+              <div class="day-temps-row">
+                <span class="day-temp-min">12°</span>
+                <span class="day-temp-max">24°</span>
+              </div>
+              <div class="day-precip-bar-wrap">Precip 12%</div>
+              <div class="day-gdd-stat">GDD +14.2</div>
+            </div>
+
+            <!-- Tue (Frost) -->
+            <div class="forecast-day-col">
+              <div class="day-header-badge">
+                <span>TUE</span>
+                <span class="day-status-pill frost">FROST</span>
+              </div>
+              <div class="day-weather-icon">❄️</div>
+              <div class="day-condition-name">Cold Snap</div>
+              <div class="day-temps-row">
+                <span class="day-temp-min frost-min">-1°</span>
+                <span class="day-temp-max">14°</span>
+              </div>
+              <div class="day-precip-bar-wrap">Precip 5%</div>
+              <div class="day-gdd-stat">GDD +3.8</div>
+            </div>
+
+            <!-- Wed -->
+            <div class="forecast-day-col">
+              <div class="day-header-badge">
+                <span>WED</span>
+              </div>
+              <div class="day-weather-icon">⛅</div>
+              <div class="day-condition-name">Part Cloud</div>
+              <div class="day-temps-row">
+                <span class="day-temp-min">6°</span>
+                <span class="day-temp-max">18°</span>
+              </div>
+              <div class="day-precip-bar-wrap">Precip 20%</div>
+              <div class="day-gdd-stat">GDD +8.5</div>
+            </div>
+
+            <!-- Thu (Rain) -->
+            <div class="forecast-day-col">
+              <div class="day-header-badge">
+                <span>THU</span>
+                <span class="day-status-pill rain">RAIN</span>
+              </div>
+              <div class="day-weather-icon">🌧️</div>
+              <div class="day-condition-name">Showers</div>
+              <div class="day-temps-row">
+                <span class="day-temp-min">11°</span>
+                <span class="day-temp-max">17°</span>
+              </div>
+              <div class="day-precip-bar-wrap">Precip 65%</div>
+              <div class="day-gdd-stat">GDD +9.1</div>
+            </div>
+
+            <!-- Fri (Storm) -->
+            <div class="forecast-day-col">
+              <div class="day-header-badge">
+                <span>FRI</span>
+                <span class="day-status-pill storm">STORM</span>
+              </div>
+              <div class="day-weather-icon">⛈️</div>
+              <div class="day-condition-name">Thunderstorm</div>
+              <div class="day-temps-row">
+                <span class="day-temp-min">13°</span>
+                <span class="day-temp-max">19°</span>
+              </div>
+              <div class="day-precip-bar-wrap">Precip 85%</div>
+              <div class="day-gdd-stat">GDD +10.4</div>
+            </div>
+
+            <!-- Sat -->
+            <div class="forecast-day-col">
+              <div class="day-header-badge">
+                <span>SAT</span>
+              </div>
+              <div class="day-weather-icon">🌤️</div>
+              <div class="day-condition-name">Clearing</div>
+              <div class="day-temps-row">
+                <span class="day-temp-min">10°</span>
+                <span class="day-temp-max">21°</span>
+              </div>
+              <div class="day-precip-bar-wrap">Precip 18%</div>
+              <div class="day-gdd-stat">GDD +12.0</div>
+            </div>
+
+            <!-- Sun -->
+            <div class="forecast-day-col">
+              <div class="day-header-badge">
+                <span>SUN</span>
+              </div>
+              <div class="day-weather-icon">☀️</div>
+              <div class="day-condition-name">Warm Sun</div>
+              <div class="day-temps-row">
+                <span class="day-temp-min">13°</span>
+                <span class="day-temp-max">25°</span>
+              </div>
+              <div class="day-precip-bar-wrap">Precip 0%</div>
+              <div class="day-gdd-stat">GDD +15.8</div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Row 3: Hourly Precipitation Radar + Soil Moisture -->
+        <div class="weather-bottom-grid">
+          <!-- Left: Hourly Precipitation Radar Timeline -->
+          <article class="agri-card">
+            <div class="agri-card-header">
+              <div>
+                <div class="agri-card-title">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.69l5.66 5.66a8 8 0 11-11.31 0z"/></svg>
+                  Hourly Precipitation Radar Timeline
+                </div>
+                <p style="font-size:0.72rem;color:var(--agri-text-muted);margin-top:2px;">
+                  Simulated doppler sweep across Sector 4. Shows predicted rain volume (mm/h) and canopy saturation risks.
+                </p>
+              </div>
+              <span class="agri-mono-badge" style="background:#e0f2fe;color:#0369a1;border-color:#bae6fd;">NEXT 12 HOURS</span>
+            </div>
+
+            <!-- Bar Chart with 11 bars from 12:00 to 22:00 -->
+            <div class="precip-chart-wrap">
+              <div class="precip-bars-flex">
+                <div class="precip-bar-col">
+                  <div class="precip-bar-val">0.0</div>
+                  <div class="precip-bar-rect" style="height:4px;"></div>
+                  <div class="precip-bar-time">12:00</div>
+                </div>
+                <div class="precip-bar-col">
+                  <div class="precip-bar-val">0.0</div>
+                  <div class="precip-bar-rect" style="height:4px;"></div>
+                  <div class="precip-bar-time">13:00</div>
+                </div>
+                <div class="precip-bar-col">
+                  <div class="precip-bar-val">0.2</div>
+                  <div class="precip-bar-rect" style="height:12px;"></div>
+                  <div class="precip-bar-time">14:00</div>
+                </div>
+                <div class="precip-bar-col">
+                  <div class="precip-bar-val">0.5</div>
+                  <div class="precip-bar-rect" style="height:22px;"></div>
+                  <div class="precip-bar-time">15:00</div>
+                </div>
+                <div class="precip-bar-col">
+                  <div class="precip-bar-val">1.8</div>
+                  <div class="precip-bar-rect" style="height:48px;"></div>
+                  <div class="precip-bar-time">16:00</div>
+                </div>
+                <div class="precip-bar-col">
+                  <div class="precip-bar-val peak">4.2</div>
+                  <div class="precip-bar-rect peak-rect" style="height:92px;"></div>
+                  <div class="precip-bar-time" style="font-weight:700;color:#059669;">17:00</div>
+                </div>
+                <div class="precip-bar-col">
+                  <div class="precip-bar-val">3.8</div>
+                  <div class="precip-bar-rect" style="height:80px;"></div>
+                  <div class="precip-bar-time">18:00</div>
+                </div>
+                <div class="precip-bar-col">
+                  <div class="precip-bar-val">1.1</div>
+                  <div class="precip-bar-rect" style="height:32px;"></div>
+                  <div class="precip-bar-time">19:00</div>
+                </div>
+                <div class="precip-bar-col">
+                  <div class="precip-bar-val">0.3</div>
+                  <div class="precip-bar-rect" style="height:14px;"></div>
+                  <div class="precip-bar-time">20:00</div>
+                </div>
+                <div class="precip-bar-col">
+                  <div class="precip-bar-val">0.0</div>
+                  <div class="precip-bar-rect" style="height:4px;"></div>
+                  <div class="precip-bar-time">21:00</div>
+                </div>
+                <div class="precip-bar-col">
+                  <div class="precip-bar-val">0.0</div>
+                  <div class="precip-bar-rect" style="height:4px;"></div>
+                  <div class="precip-bar-time">22:00</div>
+                </div>
+              </div>
+
+              <div class="precip-footer-stats">
+                <span><span style="color:#10b981;">●</span> Peak Cell Influx: <strong>17:15 (+4.2 mm/hr expected)</strong></span>
+                <span>Total Projected: <strong>11.0 mm</strong></span>
+              </div>
+            </div>
+          </article>
+
+          <!-- Right: Soil Moisture Profile & Cumulative Rain -->
+          <article class="agri-card">
+            <div class="agri-card-header">
+              <div>
+                <div class="agri-card-title">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                  Soil Moisture Profile &amp; Cumulative Rain
+                </div>
+                <p style="font-size:0.72rem;color:var(--agri-text-muted);margin-top:2px;">
+                  Multi-depth capacitive volumetric water content (VWC) sensors.
+                </p>
+              </div>
+            </div>
+
+            <div class="soil-depth-bars">
+              <!-- 5cm -->
+              <div class="soil-depth-item">
+                <div class="soil-depth-header">
+                  <span><span style="color:#10b981;">■</span> Surface Root Zone [5cm]</span>
+                  <strong style="color:#059669;">34.2% VWC (Optimal)</strong>
+                </div>
+                <div class="soil-track">
+                  <div class="soil-fill optimal" style="width:68%;"></div>
+                </div>
+              </div>
+
+              <!-- 20cm -->
+              <div class="soil-depth-item">
+                <div class="soil-depth-header">
+                  <span><span style="color:#0284c7;">■</span> Core Root Zone [20cm]</span>
+                  <strong style="color:#0284c7;">41.8% VWC (Saturated)</strong>
+                </div>
+                <div class="soil-track">
+                  <div class="soil-fill saturated" style="width:84%;"></div>
+                </div>
+              </div>
+
+              <!-- 50cm -->
+              <div class="soil-depth-item">
+                <div class="soil-depth-header">
+                  <span><span style="color:#d97706;">■</span> Sub-Soil Bedrock [50cm]</span>
+                  <strong style="color:#d97706;">28.5% VWC (Stable)</strong>
+                </div>
+                <div class="soil-track">
+                  <div class="soil-fill stable" style="width:57%;"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Cumulative Rain Box -->
+            <div class="cumulative-rain-box">
+              <div class="cum-rain-left">
+                <span>CUMULATIVE RAIN (72HR TREND)</span>
+                <strong>26.4 <span style="font-size:0.85rem;font-weight:600;">mm accumulated</span></strong>
+              </div>
+              <div class="cum-rain-right">
+                <span class="rate-tag">+4.2 mm/hr Max</span>
+                <span style="color:var(--agri-text-muted);">Runoff Index: <strong>0.12 (Low)</strong></span>
+              </div>
+            </div>
+
+            <!-- Valve line status -->
+            <div class="soil-valve-status">
+              <span>⏸️ Valve Line 4 Auto-Suspended</span>
+              <a href="#" onclick="alert('Thresholds calibrated for current soil saturation envelope.'); return false;">Adjust Thresholds &rsaquo;</a>
+            </div>
+          </article>
+        </div>
+
+        <!-- Telemetry Footer Bar -->
+        <div class="telemetry-footer-bar">
+          <div><span class="footer-status-dot">●</span> NOAA Weather Wire Connected</div>
+          <div>Geospatial Resolution: 250m² Mesh</div>
+          <div>Smart Harvest Telemetry Core v4.19 • Sector 4 Operations Console</div>
+        </div>
+      </section>
+
+      <!-- ═══════════════════════════════════════════════════════
+           6. SOIL & IoT — Sensor Dashboard
+      ═══════════════════════════════════════════════════════ -->
+      <section id="soil" class="view" aria-labelledby="soilTitle">
+        <div class="view-header">
+          <div>
+            <h2 id="soilTitle">Soil &amp; IoT Sensors</h2>
+            <p class="view-sub">Real-time sensor telemetry from field IoT devices</p>
+          </div>
+          <button id="refreshSoil" class="btn btn-outline" type="button" aria-label="Refresh sensor data">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg>
+            Refresh Sensors
+          </button>
+        </div>
+
+        <!-- Sensor cards grid -->
+        <div class="soil-grid" id="soilSensorGrid" aria-label="IoT sensor readings" aria-live="polite">
+
+          <div class="sensor-card sensor-blue">
+            <div class="sensor-card-top">
+              <div class="sensor-icon sensor-icon-blue" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.69l5.66 5.66a8 8 0 11-11.31 0z"/></svg>
+              </div>
+              <span class="sensor-status sensor-status-ok" id="soilMoistureStatus">Optimal</span>
+            </div>
+            <span class="sensor-value" id="soilMoistureVal">68<span class="sensor-unit">%</span></span>
+            <div class="sensor-name">Soil Moisture</div>
+            <div class="sensor-bar"><div class="sensor-bar-fill sensor-bar-blue" id="soilMoistureBar" style="width:68%"></div></div>
+            <div class="sensor-updated" id="soilMoistureTime">Updated just now</div>
+          </div>
+
+          <div class="sensor-card sensor-amber">
+            <div class="sensor-card-top">
+              <div class="sensor-icon sensor-icon-amber" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 14.76V3.5a2.5 2.5 0 00-5 0v11.26a4.5 4.5 0 105 0z"/></svg>
+              </div>
+              <span class="sensor-status sensor-status-ok" id="soilTempStatus">Normal</span>
+            </div>
+            <span class="sensor-value" id="soilTempVal">24<span class="sensor-unit">°C</span></span>
+            <div class="sensor-name">Soil Temperature</div>
+            <div class="sensor-bar"><div class="sensor-bar-fill sensor-bar-amber" id="soilTempBar" style="width:55%"></div></div>
+            <div class="sensor-updated" id="soilTempTime">Updated just now</div>
+          </div>
+
+          <div class="sensor-card sensor-green">
+            <div class="sensor-card-top">
+              <div class="sensor-icon sensor-icon-green" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+              </div>
+              <span class="sensor-status sensor-status-ok" id="soilPhStatus">Optimal</span>
+            </div>
+            <span class="sensor-value" id="soilPhVal">6.8<span class="sensor-unit">pH</span></span>
+            <div class="sensor-name">Soil pH</div>
+            <div class="sensor-bar"><div class="sensor-bar-fill sensor-bar-green" id="soilPhBar" style="width:68%"></div></div>
+            <div class="sensor-updated" id="soilPhTime">Updated just now</div>
+          </div>
+
+          <div class="sensor-card sensor-teal">
+            <div class="sensor-card-top">
+              <div class="sensor-icon sensor-icon-teal" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.5 19H9a7 7 0 117-7c0 3.86-3.14 7-7 7z"/></svg>
+              </div>
+              <span class="sensor-status sensor-status-warn" id="airHumidityStatus">Elevated</span>
+            </div>
+            <span class="sensor-value" id="airHumidityVal">82<span class="sensor-unit">%</span></span>
+            <div class="sensor-name">Air Humidity</div>
+            <div class="sensor-bar"><div class="sensor-bar-fill sensor-bar-teal" id="airHumidityBar" style="width:82%"></div></div>
+            <div class="sensor-updated" id="airHumidityTime">Updated just now</div>
+          </div>
+
+          <div class="sensor-card sensor-blue">
+            <div class="sensor-card-top">
+              <div class="sensor-icon sensor-icon-blue" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 14.76V3.5a2.5 2.5 0 00-5 0v11.26a4.5 4.5 0 105 0z"/></svg>
+              </div>
+              <span class="sensor-status sensor-status-ok" id="airTempStatus">Normal</span>
+            </div>
+            <span class="sensor-value" id="airTempVal">29<span class="sensor-unit">°C</span></span>
+            <div class="sensor-name">Air Temperature</div>
+            <div class="sensor-bar"><div class="sensor-bar-fill sensor-bar-blue" id="airTempBar" style="width:60%"></div></div>
+            <div class="sensor-updated" id="airTempTime">Updated just now</div>
+          </div>
+
+          <div class="sensor-card sensor-green">
+            <div class="sensor-card-top">
+              <div class="sensor-icon sensor-icon-green" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              </div>
+              <span class="sensor-status sensor-status-ok" id="npkStatus">Balanced</span>
+            </div>
+            <span class="sensor-value" id="npkVal">N<span class="sensor-unit">240</span></span>
+            <div class="sensor-name">Soil Nitrogen (NPK-N)</div>
+            <div class="sensor-bar"><div class="sensor-bar-fill sensor-bar-green" id="npkBar" style="width:72%"></div></div>
+            <div class="sensor-updated" id="npkTime">Updated just now</div>
+          </div>
+        </div>
+
+        <!-- Soil advisory -->
+        <div class="section-title">
+          <h3>Soil Health Advisory</h3>
+        </div>
+        <div class="advisory-list" id="soilAdvisoryList">
+          <div class="advisory-item advisory-orange">
+            <div class="advisory-icon" aria-hidden="true">⚠️</div>
+            <div class="advisory-body">
+              <strong>High Air Humidity Alert</strong>
+              <p>Air humidity at 82% — elevated fungal disease risk. Scout crops for early symptoms.</p>
+            </div>
+          </div>
+          <div class="advisory-item advisory-green">
+            <div class="advisory-icon" aria-hidden="true">✅</div>
+            <div class="advisory-body">
+              <strong>Soil Moisture Optimal</strong>
+              <p>Soil moisture at 68% — ideal for sugarcane at vegetative stage. No immediate irrigation needed.</p>
+            </div>
+          </div>
+          <div class="advisory-item advisory-blue">
+            <div class="advisory-icon" aria-hidden="true">🧪</div>
+            <div class="advisory-body">
+              <strong>Soil pH Balanced</strong>
+              <p>pH 6.8 is within the optimal range (6.5–7.5) for sugarcane growth. No amendment required.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══════════════════════════════════════════════════════
+           7. AI RECOMMENDATIONS — Full Advisory Page
+      ═══════════════════════════════════════════════════════ -->
+      <section id="advisory" class="view" aria-labelledby="advisoryTitle">
+        <div class="view-header">
+          <div>
+            <h2 id="advisoryTitle">AI Recommendations</h2>
+            <p class="view-sub">Smart Harvest AI Insights — personalized for Mandya Field #1</p>
+          </div>
+          <button id="refreshAdvisory" class="btn btn-primary" type="button" aria-label="Refresh AI recommendations">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg>
+            Refresh Insights
+          </button>
+        </div>
+
+        <div class="advisory-grid" id="advisoryGrid" aria-live="polite">
+
+          <div class="rec-card">
+            <div class="rec-card-top">
+              <div class="rec-card-icon rec-icon-blue" aria-hidden="true">💧</div>
+              <span class="priority-badge priority-medium">Medium Priority</span>
+            </div>
+            <div class="rec-card-title">Irrigation Recommendation</div>
+            <div class="rec-card-reason">Soil moisture is at 68% — within optimal range but trending downward. No immediate irrigation needed, but schedule for 48 hours.</div>
+            <div class="rec-card-action">Apply 20mm irrigation over next 2 days using drip system. Best time: early morning (5–7 AM) to minimize evaporation.</div>
+            <div class="rec-card-footer">
+              <span class="rec-benefit">📈 +12% water efficiency</span>
+              <span class="rec-time">Updated today</span>
+            </div>
+          </div>
+
+          <div class="rec-card">
+            <div class="rec-card-top">
+              <div class="rec-card-icon rec-icon-green" aria-hidden="true">🌿</div>
+              <span class="priority-badge priority-low">Low Priority</span>
+            </div>
+            <div class="rec-card-title">Fertilizer Schedule</div>
+            <div class="rec-card-reason">Soil nitrogen at 240 ppm — optimal for vegetative stage. Potassium levels are adequate. Phosphorus slightly below target.</div>
+            <div class="rec-card-action">Apply organic potash booster (5 kg/acre) at week 8 of growth. Hold nitrogen application — avoid excess during high humidity.</div>
+            <div class="rec-card-footer">
+              <span class="rec-benefit">🌱 Optimal nutrient balance</span>
+              <span class="rec-time">Updated today</span>
+            </div>
+          </div>
+
+          <div class="rec-card">
+            <div class="rec-card-top">
+              <div class="rec-card-icon rec-icon-amber" aria-hidden="true">🛡️</div>
+              <span class="priority-badge priority-high">High Priority</span>
+            </div>
+            <div class="rec-card-title">Disease &amp; Pest Alert</div>
+            <div class="rec-card-reason">Air humidity at 82% combined with warm temperatures (29°C) creates favorable conditions for fungal pathogens — especially red rot in sugarcane.</div>
+            <div class="rec-card-action">Scout field rows 1–4 immediately. Apply Trichoderma viride bio-fungicide (10g/L) as preventive spray if lesions are spotted.</div>
+            <div class="rec-card-footer">
+              <span class="rec-benefit" style="color:var(--warning-dark);">⚠️ Monitor closely</span>
+              <span class="rec-time">Updated 2h ago</span>
+            </div>
+          </div>
+
+          <div class="rec-card">
+            <div class="rec-card-top">
+              <div class="rec-card-icon rec-icon-blue" aria-hidden="true">🌦️</div>
+              <span class="priority-badge priority-medium">Medium Priority</span>
+            </div>
+            <div class="rec-card-title">Weather-Based Advisory</div>
+            <div class="rec-card-reason">Moderate rainfall expected in the next 72 hours based on forecast data. Current field conditions are favorable for crop growth.</div>
+            <div class="rec-card-action">Postpone any pesticide spraying until after rainfall. Ensure field drainage channels are clear to prevent waterlogging.</div>
+            <div class="rec-card-footer">
+              <span class="rec-benefit">☔ Rain forecast: 3 days</span>
+              <span class="rec-time">Updated 5h ago</span>
+            </div>
+          </div>
+
+          <div class="rec-card">
+            <div class="rec-card-top">
+              <div class="rec-card-icon rec-icon-green" aria-hidden="true">📊</div>
+              <span class="priority-badge priority-low">Low Priority</span>
+            </div>
+            <div class="rec-card-title">Crop Health Score</div>
+            <div class="rec-card-reason">NDVI mean of 0.72 indicates healthy vegetative growth. 72.5% of field area shows dense canopy — above seasonal average of 68%.</div>
+            <div class="rec-card-action">Maintain current crop management practices. Re-run NDVI analysis in 7 days to track growth progress toward expected harvest yield.</div>
+            <div class="rec-card-footer">
+              <span class="rec-benefit">✅ Above seasonal average</span>
+              <span class="rec-time">Updated today</span>
+            </div>
+          </div>
+
+          <div class="rec-card">
+            <div class="rec-card-top">
+              <div class="rec-card-icon rec-icon-amber" aria-hidden="true">🌡️</div>
+              <span class="priority-badge priority-low">Low Priority</span>
+            </div>
+            <div class="rec-card-title">Heat Stress Monitoring</div>
+            <div class="rec-card-reason">Daytime temperatures at 29°C are within normal range. No heat stress detected. Watch for temperatures exceeding 35°C in the coming weeks.</div>
+            <div class="rec-card-action">No action required currently. Set weather alert for temperatures above 35°C to trigger emergency irrigation protocol.</div>
+            <div class="rec-card-footer">
+              <span class="rec-benefit">🌡️ Normal temperature range</span>
+              <span class="rec-time">Updated today</span>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- ═══════════════════════════════════════════════════════
+           8. SETTINGS
+      ═══════════════════════════════════════════════════════ -->
+      <section id="settings" class="view" aria-labelledby="settingsTitle">
+        <div class="view-header">
+          <div>
+            <h2 id="settingsTitle">Application Settings</h2>
+            <p class="view-sub">Configure API connection, location preferences, and display options.</p>
+          </div>
+        </div>
+
+        <div class="settings-layout">
+          <form id="settingsForm" class="card settings-card" aria-label="Application settings form">
+            <div class="settings-section">
+              <h3 class="settings-section-title">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                API Connection
+              </h3>
+              <div style="display:flex;flex-direction:column;gap:0.875rem;">
+                <div class="field-group">
+                  <label class="field-label" for="apiBaseUrl">Backend API URL</label>
+                  <input class="field-input" id="apiBaseUrl" type="url" value="http://localhost:8000" placeholder="http://localhost:8000" autocomplete="url"/>
+                </div>
+                <div class="field-group">
+                  <label class="field-label" for="authToken">Firebase ID Token</label>
+                  <textarea class="field-input field-textarea" id="authToken" rows="3" placeholder="Paste your Firebase auth token here…" autocomplete="off"></textarea>
+                </div>
+                <div class="field-group">
+                  <label class="field-label" for="googleMapsApiKey">Google Maps API Key</label>
+                  <input class="field-input" id="googleMapsApiKey" type="password" value="AIzaSyCQKJ7480yB-_-y5VP5TSlwh7vLswkwyM8" placeholder="AIzaSy..." autocomplete="off"/>
+                </div>
+              </div>
+            </div>
+
+            <div class="settings-section">
+              <h3 class="settings-section-title">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 010 20M12 2a15.3 15.3 0 000 20"/></svg>
+                Field Location
+              </h3>
+              <div class="date-row">
+                <div class="field-group">
+                  <label class="field-label" for="weatherLat">Latitude</label>
+                  <input class="field-input" id="weatherLat" type="number" step="0.0001" value="12.5218" aria-label="Latitude coordinate"/>
+                </div>
+                <div class="field-group">
+                  <label class="field-label" for="weatherLon">Longitude</label>
+                  <input class="field-input" id="weatherLon" type="number" step="0.0001" value="76.8951" aria-label="Longitude coordinate"/>
+                </div>
+              </div>
+            </div>
+
+            <button class="btn btn-primary" type="submit">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+              Save Settings
+            </button>
+          </form>
+
+          <div class="card settings-info">
+            <h3 class="settings-section-title">About Smart Harvest</h3>
+            <p style="font-size:0.8125rem;color:var(--text-muted);line-height:1.6;">A precision agriculture platform using satellite imagery, AI vision, and IoT sensors to help farmers optimize yields and protect crops.</p>
+            <div class="settings-feature-list" aria-label="Platform features">
+              <div class="settings-feature-item"><div class="settings-feature-icon" aria-hidden="true">🛰️</div>Sentinel-2 satellite NDVI telemetry</div>
+              <div class="settings-feature-item"><div class="settings-feature-icon" aria-hidden="true">🔬</div>AI leaf disease detection (38+ crops)</div>
+              <div class="settings-feature-item"><div class="settings-feature-icon" aria-hidden="true">🌦️</div>Real-time weather (Open-Meteo API)</div>
+              <div class="settings-feature-item"><div class="settings-feature-icon" aria-hidden="true">🗺️</div>Leaflet field boundary mapping</div>
+              <div class="settings-feature-item"><div class="settings-feature-icon" aria-hidden="true">📡</div>IoT soil sensor telemetry</div>
+              <div class="settings-feature-item"><div class="settings-feature-icon" aria-hidden="true">🤖</div>Smart farming recommendations</div>
+            </div>
+            <div class="app-version">
+              <span>Version 4.0.0</span>
+              <span class="version-badge">Production</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main><!-- /#contentInner -->
+
+    <!-- ── Bottom Navigation (mobile) ── -->
+    <nav class="bottom-nav" aria-label="Primary navigation">
+      <button class="nav-btn active" data-target="home" type="button" aria-label="Dashboard Home" aria-current="page">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        <span class="nav-label">Home</span>
+      </button>
+      <button class="nav-btn" data-target="fields" type="button" aria-label="My Fields">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+        <span class="nav-label">Fields</span>
+      </button>
+      <button class="nav-btn" data-target="scanner" type="button" aria-label="Leaf Disease Scanner">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>
+        <span class="nav-label">Scanner</span>
+      </button>
+      <button class="nav-btn" data-target="ndvi" type="button" aria-label="NDVI Analysis">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M18.7 8l-5.1 5.2-2.8-2.7L7 14.3"/></svg>
+        <span class="nav-label">NDVI</span>
+      </button>
+      <button class="nav-btn" data-target="weather" type="button" aria-label="Weather Station">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H9a7 7 0 117-7c0 3.86-3.14 7-7 7z"/><path d="M10 2v3M4.22 4.22l2.12 2.12M2 10h3"/></svg>
+        <span class="nav-label">Weather</span>
+      </button>
+    </nav>
+
+  </div><!-- /.content -->
+
+</div><!-- /#appDashboard -->
+
+<!-- Toast notification -->
+<div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+
+<!-- External scripts -->
+<script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyCQKJ7480yB-_-y5VP5TSlwh7vLswkwyM8&libraries=places,drawing,geometry&loading=async" async></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.js"></script>
+
+<!-- Firebase Configuration (must load before firebase modules) -->
+<script src="./env-config.js?v=3"></script>
+
+<!-- Firebase Modules (ESM) -->
+<script type="module" src="./firebase-config.js?v=3"></script>
+<script type="module" src="./firebase-auth.js?v=3"></script>
+<script type="module" src="./firebase-db.js?v=3"></script>
+<script type="module" src="./firebase-storage.js?v=3"></script>
+
+<!-- Firebase Integration Bridge (connects Firebase modules to app.js) -->
+<script type="module" src="./firebase-bridge.js?v=3"></script>
+
+<!-- i18n Multi-Language Support -->
+<script src="./translations.js?v=3"></script>
+<script src="./i18n.js?v=3"></script>
+
+<!-- Main Application -->
+<script src="./app.js?v=4"></script>
+<!-- Precision Agri-Tech Telemetry Controller -->
+<script src="./agri-telemetry.js"></script>
+</body>
+</html>

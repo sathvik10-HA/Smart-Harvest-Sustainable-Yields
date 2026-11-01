@@ -1,0 +1,757 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+/* ══════════════════════════════════════════════════════════════════════
+   Smart Harvest — design tokens
+   Derived from the adopted "Live Sat-Link" interface: mint blueprint grid,
+   hairline cards, deep-forest pills, monospaced telemetry labels.
+   ══════════════════════════════════════════════════════════════════════ */
+
+:root {
+  --bg: #e9f1e9;
+  --bg-grid: rgba(21, 60, 34, 0.055);
+  --bg-grid-bold: rgba(21, 60, 34, 0.09);
+  --surface: #ffffff;
+  --surface-sunken: #f4f8f4;
+  --surface-inset: #eef4ee;
+  --line: #dde7dd;
+  --line-strong: #c8d8c8;
+  --ink: #10241a;
+  --ink-soft: #35503f;
+  --muted: #64796a;
+  --faint: #93a598;
+
+  --primary: #14532d;
+  --primary-hover: #166534;
+  --primary-ink: #ffffff;
+  --primary-tint: #e4f0e6;
+
+  --good: #15803d;
+  --good-tint: #e6f4e9;
+  --warn: #b45309;
+  --warn-tint: #fbf0dd;
+  --bad: #b91c1c;
+  --bad-tint: #fbeaea;
+  --info: #1d4ed8;
+  --info-tint: #e7ecfa;
+
+  --radius-card: 14px;
+  --radius-ctl: 10px;
+  --shadow-card:
+    0 1px 2px rgba(16, 36, 26, 0.05), 0 10px 26px -18px rgba(16, 36, 26, 0.28);
+  --shadow-pop: 0 18px 44px -22px rgba(16, 36, 26, 0.45);
+
+  --font-display: var(--font-chakra), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+}
+
+html[data-theme="dark"] {
+  --bg: #0c1611;
+  --bg-grid: rgba(255, 255, 255, 0.035);
+  --bg-grid-bold: rgba(255, 255, 255, 0.06);
+  --surface: #13201a;
+  --surface-sunken: #0f1a15;
+  --surface-inset: #182720;
+  --line: #24382e;
+  --line-strong: #324a3d;
+  --ink: #e8f1ea;
+  --ink-soft: #c2d3c8;
+  --muted: #8ba396;
+  --faint: #647a6e;
+
+  --primary: #2f855a;
+  --primary-hover: #38a169;
+  --primary-ink: #04140a;
+  --primary-tint: #1b2f24;
+
+  --good: #4ade80;
+  --good-tint: #16281d;
+  --warn: #fbbf24;
+  --warn-tint: #2a2314;
+  --bad: #f87171;
+  --bad-tint: #2b1717;
+  --info: #93c5fd;
+  --info-tint: #16203a;
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 30px -20px rgba(0, 0, 0, 0.8);
+  --shadow-pop: 0 20px 50px -24px rgba(0, 0, 0, 0.9);
+}
+
+@theme inline {
+  --color-canvas: var(--bg);
+  --color-surface: var(--surface);
+  --color-sunken: var(--surface-sunken);
+  --color-inset: var(--surface-inset);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-tint: var(--primary-tint);
+  --color-good: var(--good);
+  --color-good-tint: var(--good-tint);
+  --color-warn: var(--warn);
+  --color-warn-tint: var(--warn-tint);
+  --color-bad: var(--bad);
+  --color-bad-tint: var(--bad-tint);
+  --color-info: var(--info);
+  --color-info-tint: var(--info-tint);
+
+  --font-display: var(--font-display);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+
+  --radius-card: var(--radius-card);
+  --shadow-card: var(--shadow-card);
+}
+
+* {
+  border-color: var(--line);
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  background-color: var(--bg);
+  /* Blueprint grid: fine 22px weave with a bolder 110px rule over it. */
+  background-image:
+    linear-gradient(to right, var(--bg-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--bg-grid) 1px, transparent 1px),
+    linear-gradient(to right, var(--bg-grid-bold) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--bg-grid-bold) 1px, transparent 1px);
+  background-size:
+    22px 22px,
+    22px 22px,
+    110px 110px,
+    110px 110px;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
+}
+
+/* ── Component classes ─────────────────────────────────────────────── */
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.card-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.card-meta {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0.02em;
+}
+
+.card-body {
+  padding: 18px;
+}
+
+/* Uppercase telemetry label, used above values and inside stat cards. */
+.tl {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: var(--radius-ctl);
+  border: 1px solid transparent;
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  padding: 9px 16px;
+  cursor: pointer;
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease,
+    color 0.16s ease,
+    transform 0.12s ease,
+    box-shadow 0.16s ease;
+  white-space: nowrap;
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: var(--primary);
+  color: var(--primary-ink);
+  box-shadow: 0 8px 18px -12px rgba(20, 83, 45, 0.9);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--primary-hover);
+}
+
+.btn-ghost {
+  background: var(--surface);
+  color: var(--ink-soft);
+  border-color: var(--line-strong);
+}
+
+.btn-ghost:hover:not(:disabled) {
+  background: var(--surface-sunken);
+  color: var(--ink);
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.icon-btn:hover {
+  background: var(--surface-sunken);
+  color: var(--ink);
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  padding: 5px 12px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--ink-soft);
+}
+
+.field {
+  width: 100%;
+  border-radius: var(--radius-ctl);
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  padding: 9px 12px;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.field:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-tint);
+}
+
+.meter {
+  position: relative;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--surface-inset);
+  overflow: hidden;
+}
+
+.meter > span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 999px;
+  transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.navlink {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  border-radius: var(--radius-ctl);
+  padding: 9px 12px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--muted);
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.navlink:hover {
+  background: var(--surface-sunken);
+  color: var(--ink);
+}
+
+.navlink[data-active="true"] {
+  background: var(--surface-inset);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: inset 2px 0 0 var(--primary);
+}
+
+.tablink {
+  border-radius: 999px;
+  border: 1px solid transparent;
+  padding: 5px 13px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--muted);
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.tablink:hover {
+  color: var(--ink);
+}
+
+.tablink[data-active="true"] {
+  background: var(--surface);
+  border-color: var(--line-strong);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* Selectable list row — field registry, alert feed, scan history. */
+.listrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 13px 16px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.listrow:hover {
+  background: var(--surface-sunken);
+}
+
+.listrow[data-active="true"] {
+  background: var(--surface-inset);
+}
+
+.listrow-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--line-strong);
+}
+
+.listrow[data-active="true"] .listrow-dot {
+  background: var(--primary);
+}
+
+/* File drop target — image preview or prompt fills the frame. */
+.dropzone {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  border: 1.5px dashed var(--line-strong);
+  border-radius: var(--radius-card);
+  background: var(--surface-sunken);
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.dropzone:hover {
+  border-color: var(--primary);
+  background: var(--primary-tint);
+}
+
+/* Severity chip used by the scanner and alert feeds. */
+.status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 999px;
+  padding: 5px 11px;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.status-chip-good {
+  background: var(--good-tint);
+  color: var(--good);
+}
+
+.status-chip-warn {
+  background: var(--warn-tint);
+  color: var(--warn);
+}
+
+.status-chip-bad {
+  background: var(--bad-tint);
+  color: var(--bad);
+}
+
+.status-chip-info {
+  background: var(--info-tint);
+  color: var(--info);
+}
+
+/* Telemetry ledger — mono digits, hairline rows, sticky header. */
+.ledger {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ledger th {
+  position: sticky;
+  top: 0;
+  background: var(--surface-sunken);
+  padding: 9px 14px;
+  text-align: left;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+.ledger td {
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.ledger tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.ledger tbody tr:hover td {
+  background: var(--surface-sunken);
+}
+
+/* Forecast day tile. The parent grid uses a 1px gap over `--line` as its rules. */
+.day-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface);
+  padding: 14px 10px;
+  text-align: center;
+  transition: background-color 0.15s ease;
+}
+
+.day-cell:hover {
+  background: var(--surface-sunken);
+}
+
+/* One advice track from the recommendation engine. */
+.rec-block {
+  border-radius: var(--radius-card);
+  border: 1px solid var(--line);
+  background: var(--surface-sunken);
+  padding: 14px 16px;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.rec-block:hover {
+  border-color: var(--line-strong);
+  background: var(--surface-inset);
+}
+
+/* Tappable prompt pill. */
+.chip {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  padding: 8px 13px;
+  text-align: left;
+  font-size: 12px;
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.chip:hover {
+  border-color: var(--primary);
+  color: var(--ink);
+}
+
+/* Chat transcript bubbles. */
+.bubble-user,
+.bubble-bot {
+  border-radius: 14px;
+  padding: 10px 13px;
+}
+
+.bubble-user {
+  margin-left: 22px;
+  border: 1px solid var(--primary);
+  background: var(--primary-tint);
+  color: var(--ink);
+}
+
+.bubble-bot {
+  margin-right: 22px;
+  border: 1px solid var(--line);
+  background: var(--surface-sunken);
+  color: var(--ink-soft);
+}
+
+/* Alert feed row; acknowledged rows lose emphasis rather than disappearing. */
+.alert-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.alert-row:last-child {
+  border-bottom: 0;
+}
+
+.alert-row[data-read="true"] {
+  opacity: 0.58;
+}
+
+.alert-row[data-read="false"] {
+  box-shadow: inset 2px 0 0 var(--primary);
+}
+
+.seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface-sunken);
+  padding: 3px;
+}
+
+.seg button {
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.seg button[data-active="true"] {
+  background: var(--primary);
+  color: var(--primary-ink);
+  font-weight: 600;
+}
+
+.skeleton {
+  border-radius: 8px;
+  background: linear-gradient(
+    90deg,
+    var(--surface-inset) 25%,
+    var(--surface-sunken) 50%,
+    var(--surface-inset) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.spin {
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.rise {
+  animation: rise 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes pulse-dot {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(0.82);
+  }
+}
+
+.live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--good);
+  animation: pulse-dot 1.9s ease-in-out infinite;
+}
+
+/* Toasts */
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: var(--shadow-pop);
+  padding: 11px 15px;
+  font-size: 13px;
+  color: var(--ink);
+  animation: rise 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Leaflet surfaces inherit the token palette so maps stop looking foreign. */
+.leaflet-container {
+  background: var(--surface-inset);
+  font-family: var(--font-sans);
+}
+
+.leaflet-control-zoom a {
+  background: var(--surface) !important;
+  color: var(--ink) !important;
+  border-color: var(--line) !important;
+}
+
+.leaflet-bar {
+  border: 1px solid var(--line-strong) !important;
+  box-shadow: var(--shadow-card) !important;
+}
+
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background: var(--surface) !important;
+  color: var(--ink) !important;
+  box-shadow: var(--shadow-pop) !important;
+}
+
+.leaflet-control-attribution {
+  background: color-mix(in srgb, var(--surface) 80%, transparent) !important;
+  color: var(--faint) !important;
+  font-size: 10px !important;
+}
+
+.leaflet-control-attribution a {
+  color: var(--muted) !important;
+}
+
+/* Scrollbars */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--line-strong);
+  border-radius: 999px;
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--muted);
+  background-clip: content-box;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
