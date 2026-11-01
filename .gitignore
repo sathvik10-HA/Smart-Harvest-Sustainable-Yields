@@ -131,7 +131,7 @@ id_ed25519
 .npmrc
 .netrc
 .pypypirc
-
+firebase_service_account.json
 # Any local override / secrets files
 secrets.*
 *.secret
