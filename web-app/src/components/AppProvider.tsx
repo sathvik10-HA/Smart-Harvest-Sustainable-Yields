@@ -58,6 +58,31 @@ const DEFAULTS: Settings = {
   lang: "en",
 };
 
+const DEMO_FARM: Farm = {
+  id: "demo-mandya-field",
+  farmId: "demo-mandya-field",
+  name: "Mandya Field #1",
+  farmName: "Mandya Field #1",
+  location: "Mandya, Karnataka",
+  crop: "Rice (Paddy)",
+  cropType: "Rice (Paddy)",
+  area: 3.4,
+  area_ha: 3.4,
+  latitude: 12.5218,
+  longitude: 76.8951,
+  growthStage: "Vegetative",
+  boundary: {
+    type: "Polygon",
+    coordinates: [[
+      [76.8928, 12.5188],
+      [76.8981, 12.5188],
+      [76.8981, 12.5248],
+      [76.8928, 12.5248],
+      [76.8928, 12.5188],
+    ]],
+  },
+};
+
 export interface Toast {
   id: number;
   text: string;
@@ -243,7 +268,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setOnline(true);
       return true;
     } catch (error) {
-      setFarmsError(error instanceof Error ? error.message : "Unable to load farms");
+      const message = error instanceof Error ? error.message : "Unable to load farms";
+      setFarmsError(message);
+      setFarms((current) => (current.length ? current : [DEMO_FARM]));
       setOnline(false);
       return false;
     } finally {

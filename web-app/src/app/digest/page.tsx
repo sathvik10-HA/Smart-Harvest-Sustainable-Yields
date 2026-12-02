@@ -98,6 +98,39 @@ export default function DigestPage() {
           <Icon name="layers" size={12} />
           {report?.reportId ?? "no report id"}
         </span>
+        <button
+          type="button"
+          className="btn btn-ghost"
+          onClick={async () => {
+            if (navigator.share) {
+              try {
+                await navigator.share({
+                  title: `Smart Harvest — ${report?.farmName ?? "Field report"}`,
+                  text: "Field health digest",
+                  url: window.location.href,
+                });
+                toast("Field report shared.", "good");
+                return;
+              } catch {
+                return;
+              }
+            }
+            try {
+              await navigator.clipboard.writeText(window.location.href);
+              toast("Report link copied.", "good");
+            } catch {
+              toast("Clipboard access was refused.", "bad");
+            }
+          }}
+          disabled={!report}
+        >
+          <Icon name="upload" size={15} />
+          Share
+        </button>
+        <button type="button" className="btn btn-primary" onClick={() => window.print()} disabled={!report}>
+          <Icon name="download" size={15} />
+          Save PDF
+        </button>
         <button type="button" className="btn btn-primary" onClick={() => void load()} disabled={loading || !farmId}>
           <Icon name="refresh" size={15} className={loading ? "spin" : undefined} />
           Recompile

@@ -34,7 +34,7 @@ import {
 } from "@/components/ui";
 import { farmNameOf } from "@/lib/normalize";
 import type { YieldSeasonRecord } from "@/lib/api";
-import type { CropGuidance, SeasonComparison, WeatherAdvice, YieldBundle } from "@/lib/types";
+import type { CropGuidance, NdviTimeseriesPoint, SeasonComparison, WeatherAdvice, YieldBundle } from "@/lib/types";
 
 const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -60,6 +60,9 @@ export default function SeasonYieldPage() {
   const [yieldLoading, setYieldLoading] = useState(true);
   const [actualDraft, setActualDraft] = useState("");
   const [savingYield, setSavingYield] = useState(false);
+  const [marketPrice, setMarketPrice] = useState("2400");
+  const [timeseries, setTimeseries] = useState<NdviTimeseriesPoint[]>([]);
+  const [timeseriesIndex, setTimeseriesIndex] = useState(0);
 
   const [guidance, setGuidance] = useState<CropGuidance | null>(null);
   const [advice, setAdvice] = useState<WeatherAdvice | null>(null);
@@ -75,7 +78,19 @@ export default function SeasonYieldPage() {
     setSeasonError(null);
     api
       .seasonComparison(farmId, Number(windowDays))
-      .then((data) => !cancelled && setSeason(data))
+      .then(async (data) => {
+        if (cancelled) return;
+        setSeason(data);
+        try {
+          const history = await api.ndviTimeseries(farmId, Number(windowDays));
+          if (!cancelled) {
+            setTimeseries(history);
+            setTimeseriesIndex(Math.max(0, history.length - 1));
+          }
+        } catch {
+          if (!cancelled) setTimeseries([]);
+        }
+      })
       .catch((caught) => {
         if (!cancelled) {
           setSeasonError(caught instanceof Error ? caught.message : "Season comparison unavailable.");
@@ -181,6 +196,8 @@ export default function SeasonYieldPage() {
 
   const pred = yieldData?.prediction;
   const trendTone = season?.trend === "improving" ? "good" : season?.trend === "declining" ? "bad" : "info";
+  const predictedTonnes = pred?.predictedTotalTonnes ?? 0;
+  const grossRevenue = predictedTonnes * Number(marketPrice || 0);
 
   return (
     <>
@@ -265,6 +282,47 @@ export default function SeasonYieldPage() {
             over the same calendar window. Positive deltas in the monthly table mark plots
             greening faster than last season; negative months deserve a physical check.
           </ToneBlock>
+        </div>
+      )}
+
+      {timeseries.length > 1 && (
+        <div className="mb-5">
+          <Card
+            title="NDVI Time-lapse"
+            icon="history"
+            meta={`${timeseries[timeseriesIndex]?.date ?? "—"} · ${timeseriesIndex + 1} of ${timeseries.length}`}
+            bodyClassName="card-body"
+          >
+            <div className="mb-4 flex items-end justify-between gap-4">
+              <div>
+                <p className="tl">OBSERVED MEAN NDVI</p>
+                <p className="font-display text-[26px] font-bold text-ink tabular-nums">
+                  {(timeseries[timeseriesIndex]?.mean_ndvi ?? timeseries[timeseriesIndex]?.meanNDVI ?? 0).toFixed(3)}
+                </p>
+              </div>
+              <span className="pill">
+                <Icon name="satellite" size={12} />
+                Sentinel archive
+              </span>
+            </div>
+            <div className="meter mb-3">
+              <span
+                style={{
+                  width: `${Math.max(0, Math.min(100, Number(timeseries[timeseriesIndex]?.mean_ndvi ?? timeseries[timeseriesIndex]?.meanNDVI ?? 0) * 100))}%`,
+                  background: "var(--primary)",
+                }}
+              />
+            </div>
+            <input
+              type="range"
+              min={0}
+              max={timeseries.length - 1}
+              value={timeseriesIndex}
+              onChange={(event) => setTimeseriesIndex(Number(event.target.value))}
+              className="w-full accent-[var(--primary)]"
+              aria-label="Historical NDVI observation"
+            />
+          </Card>
         </div>
       )}
 
@@ -356,6 +414,31 @@ export default function SeasonYieldPage() {
                   ))}
                 </div>
               )}
+
+              <div className="grid gap-3 border-t border-line pt-3 sm:grid-cols-[160px_minmax(0,1fr)]">
+                <label>
+                  <span className="tl mb-1.5 block">Market price</span>
+                  <span className="flex items-center">
+                    <span className="field mr-[-42px] w-10 border-0 bg-transparent pr-0 text-muted">₹</span>
+                    <input
+                      className="field pl-7"
+                      value={marketPrice}
+                      onChange={(event) => setMarketPrice(event.target.value)}
+                      inputMode="numeric"
+                      aria-label="Expected market price per tonne"
+                    />
+                  </span>
+                </label>
+                <div className="rounded-xl border border-line bg-sunken px-4 py-3">
+                  <p className="tl">ESTIMATED GROSS REVENUE</p>
+                  <p className="mt-1 font-display text-[22px] font-bold text-primary tabular-nums">
+                    ₹{grossRevenue.toLocaleString("en-IN", { maximumFractionDigits: 0 })}
+                  </p>
+                  <p className="mt-0.5 text-[11.5px] text-muted">
+                    {predictedTonnes.toFixed(2)} tonnes × ₹{Number(marketPrice || 0).toLocaleString("en-IN")} / tonne
+                  </p>
+                </div>
+              </div>
             </>
           ) : (
             <EmptyState
