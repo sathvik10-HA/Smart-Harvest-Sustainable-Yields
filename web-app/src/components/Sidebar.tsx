@@ -39,6 +39,7 @@ const GROUPS: { heading: string; items: NavItem[] }[] = [
     heading: "ANALYTICS",
     items: [
       { href: "/recommendations", label: "AI Recommendations", icon: "sparkles" },
+      { href: "/season", label: "Season & Yield", icon: "trending", i18nKey: "nav.season" },
       { href: "/alerts", label: "Alerts", icon: "alert" },
       { href: "/digest", label: "Daily Digest", icon: "calendar" },
     ],

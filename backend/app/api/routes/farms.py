@@ -1,76 +1,99 @@
-from typing import Optional, Dict, Any
-from fastapi import APIRouter, Depends, status, HTTPException
+from typing import Dict, Any
+import datetime
+from fastapi import APIRouter, Depends, status
 from app.core.security import get_current_user, UserToken
-from app.schemas.farm import FarmCreate, FarmUpdate, FieldBoundary, FieldBoundaryResponse
+from app.core.logging import logger
+from app.schemas.farm import FarmCreate, FarmUpdate, FieldBoundary
+from app.services.boundary_store import get_boundary, save_boundary, sync_to_farm_document, resolve_boundary
 from app.services.farm_service import farm_service
 from app.utils.geo_utils import calculate_area_hectares, calculate_area_acres, calculate_perimeter_meters
+from app.utils.validators import validate_geojson_polygon
 from app.utils.response import success_response
 
 router = APIRouter(prefix="/farms", tags=["Farms"])
 
-# Fast in-memory boundary cache + persistent store
-_boundaries_store: Dict[str, Dict[str, Any]] = {}
+# Realistic default polygon around Mandya research station (lat 12.5218, lon 76.8951),
+# served only when a farm has never had a boundary traced.
+_DEFAULT_GEOMETRY = {
+    "type": "Polygon",
+    "coordinates": [
+        [
+            [76.8935, 12.5205],
+            [76.8975, 12.5208],
+            [76.8972, 12.5245],
+            [76.8932, 12.5240],
+            [76.8935, 12.5205]
+        ]
+    ]
+}
+
 
 @router.post("/boundary", summary="Save field boundary polygon and calculate geodesic area with Shapely & PyProj")
-async def save_boundary(data: FieldBoundary):
-    geojson_dict = data.geometry.model_dump() if hasattr(data.geometry, "model_dump") else data.geometry.dict()
-    
+async def save_boundary_route(
+    data: FieldBoundary,
+    current_user: UserToken = Depends(get_current_user),
+):
+    geojson_dict = data.geometry.model_dump()
+    validate_geojson_polygon(geojson_dict)
+
     # Geodesic area calculation on WGS84 ellipsoid
     area_ha = calculate_area_hectares(geojson_dict)
     area_ac = calculate_area_acres(geojson_dict)
     perimeter_m = calculate_perimeter_meters(geojson_dict)
 
-    record = {
-        "status": "saved",
-        "farm_id": data.farm_id,
-        "geometry": geojson_dict,
-        "area_hectares": area_ha,
-        "area_acres": area_ac,
-        "perimeter_meters": perimeter_m,
-        "farmName": data.farmName or f"Farm #{data.farm_id}",
-        "cropType": data.cropType or "Rice (Paddy)"
-    }
-    _boundaries_store[data.farm_id] = record
+    record = save_boundary(
+        data.farm_id,
+        geojson_dict,
+        area_hectares=area_ha,
+        area_acres=area_ac,
+        perimeter_meters=perimeter_m,
+        farm_name=data.farmName,
+        crop_type=data.cropType,
+        user_id=current_user.uid,
+    )
 
-    # Also sync with farm database service if available
+    # Mirror onto the farm document so NDVI, weather and the farms API all see
+    # the same polygon. A failure here is logged, not swallowed.
     try:
-        await farm_service.save_farm_boundary("dev_farmer_123", data.farm_id, geojson_dict, area_ac)
-    except Exception:
-        pass
+        await sync_to_farm_document(data.farm_id, record)
+    except Exception as e:
+        logger.warning(f"Farm-document boundary sync failed for {data.farm_id}: {e}")
 
     return record
 
 
 @router.get("/{farm_id}/boundary", summary="Get stored GeoJSON field boundary polygon")
-async def get_boundary(farm_id: str):
-    if farm_id in _boundaries_store:
-        return _boundaries_store[farm_id]
+async def get_boundary_route(farm_id: str):
+    record = get_boundary(farm_id)
+    if record:
+        return record
 
-    # Realistic default polygon around Mandya research station (lat 12.5218, lon 76.8951)
-    default_geom = {
-        "type": "Polygon",
-        "coordinates": [
-            [
-                [76.8935, 12.5205],
-                [76.8975, 12.5208],
-                [76.8972, 12.5245],
-                [76.8932, 12.5240],
-                [76.8935, 12.5205]
-            ]
-        ]
-    }
-    area_ha = calculate_area_hectares(default_geom)
-    area_ac = calculate_area_acres(default_geom)
-    perimeter_m = calculate_perimeter_meters(default_geom)
+    geometry = await resolve_boundary(farm_id)
+    if geometry:
+        return {
+            "status": "saved",
+            "farm_id": farm_id,
+            "geometry": geometry,
+            "area_hectares": calculate_area_hectares(geometry),
+            "area_acres": calculate_area_acres(geometry),
+            "perimeter_meters": calculate_perimeter_meters(geometry),
+            "farmName": f"Farm #{farm_id}",
+            "cropType": "Rice (Paddy)",
+            "savedAt": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+        }
 
+    # Nothing traced yet — serve the reference parcel, clearly labelled.
+    area_ha = calculate_area_hectares(_DEFAULT_GEOMETRY)
     return {
+        "status": "default",
         "farm_id": farm_id,
-        "geometry": default_geom,
+        "geometry": _DEFAULT_GEOMETRY,
         "area_hectares": area_ha,
-        "area_acres": area_ac,
-        "perimeter_meters": perimeter_m,
+        "area_acres": calculate_area_acres(_DEFAULT_GEOMETRY),
+        "perimeter_meters": calculate_perimeter_meters(_DEFAULT_GEOMETRY),
         "farmName": "Mandya Field #1",
-        "cropType": "Rice (Paddy)"
+        "cropType": "Rice (Paddy)",
+        "message": "No boundary saved for this farm — showing the reference parcel.",
     }
 
 

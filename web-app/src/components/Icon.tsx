@@ -68,6 +68,10 @@ const PATHS: Record<string, string> = {
   history: "M3 3v6h6 M3.5 9a9 9 0 1 1 0 6 M12 7v5l4 2",
   image: "M3 3h18v18H3z M8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z M21 15l-5-5L5 21",
   wifi: "M5 12.5a10 10 0 0 1 14 0 M8.5 16a5 5 0 0 1 7 0 M12 20h.01 M2 8.8a15 15 0 0 1 20 0",
+  mic: "M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Z M19 10v2a7 7 0 0 1-14 0v-2 M12 19v3",
+  speaker:
+    "M11 5 6 9H2v6h4l5 4V5Z M15.5 8.5a5 5 0 0 1 0 7 M19 5a9 9 0 0 1 0 14",
+  stop: "M6 6h12v12H6z",
 };
 
 export type IconName = keyof typeof PATHS;

@@ -1,9 +1,18 @@
 import os
 import uuid
-from app.core.firebase import firebase_app
+from app.core.firebase import admin_sdk_has_credential, firebase_app
 from app.core.logging import logger
 
-LOCAL_UPLOADS_DIR = "app/static/uploads"
+# Anchored to the package, not to the process working directory: main.py mounts
+# /static/uploads from backend/app/static/uploads, so a CWD-relative path writes
+# scans somewhere the returned URL can never reach. Running uvicorn from the repo
+# root used to drop files into ./app/static/uploads, and every saved scan
+# thumbnail then 404'd in the browser.
+LOCAL_UPLOADS_DIR = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+    "static",
+    "uploads",
+)
 
 async def upload_disease_image(user_id: str, farm_id: str, analysis_id: str, file_bytes: bytes, filename: str) -> str:
     """
@@ -13,10 +22,14 @@ async def upload_disease_image(user_id: str, farm_id: str, analysis_id: str, fil
     ext = os.path.splitext(filename)[1].lower() or ".jpg"
     storage_path = f"users/{user_id}/farms/{farm_id}/disease-images/{analysis_id}{ext}"
 
-    if firebase_app:
+    # storage.bucket() only works with a service-account key. Asking for it without
+    # one makes google.auth probe Application Default Credentials for ~12s right here
+    # inside the upload request, then fail anyway — so check the credential type and
+    # fall through to local storage immediately.
+    if admin_sdk_has_credential(firebase_app):
         try:
             from firebase_admin import storage
-            bucket = storage.bucket()
+            bucket = storage.bucket(app=firebase_app)
             blob = bucket.blob(storage_path)
             blob.upload_from_string(file_bytes, content_type=f"image/{ext.strip('.')}")
             blob.make_public()

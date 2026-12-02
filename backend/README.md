@@ -165,5 +165,29 @@ curl http://localhost:8000/api/v1/health
 | `GET` | `/api/v1/weather/current` | Real-time weather & alerts | Yes |
 | `GET` | `/api/v1/weather/forecast` | 5-Day weather forecast | Yes |
 | `GET` | `/api/v1/recommendations/farm/{farm_id}` | Decision-support advice | Yes |
+| `GET` | `/api/v1/recommendations/crops` | List supported crops | Yes |
+| `GET` | `/api/v1/recommendations/crop/{crop_type}` | Per-crop growth-stage guidance | Yes |
+| `GET` | `/api/v1/gee/ndvi/season/{farm_id}` | This-year vs last-year NDVI | Yes |
+| `GET` | `/api/v1/yield/model` | Yield model card (features, R²) | Yes |
+| `POST` | `/api/v1/yield/predict/{farm_id}` | Predict yield from field signals | Yes |
+| `PUT` | `/api/v1/yield/record/{farm_id}` | Record actual harvest (refits model) | Yes |
+| `GET` | `/api/v1/yield/history/{farm_id}` | Per-season predicted/recorded yields | Yes |
+| `GET` | `/api/v1/weather/advice` | Weather/soil/rain field-work advice | Yes |
+| `POST` | `/api/v1/chatbot/ask` | Multilingual LLM farm advisor | Yes |
 | `GET` | `/api/v1/reports/farm/{farm_id}` | Farm intelligence report | Yes |
 | `GET` | `/api/v1/notifications` | User notifications | Yes |
+
+### Chatbot LLM configuration
+
+The `/chatbot/ask` advisor is configuration-driven — API keys come from the
+environment only and are never written into source. Configure one provider in
+`backend/.env` (priority order):
+
+```env
+OPENROUTER_API_KEY=...        # + CHAT_MODEL=google/gemini-2.5-flash
+ANTHROPIC_API_KEY=...         # fallback
+GEMINI_API_KEY=...            # fallback (+ GEMINI_MODEL_NAME)
+```
+
+With no key set, the advisor returns a deterministic rule-based reply grounded
+in the field's live weather, soil, scan and NDVI data.

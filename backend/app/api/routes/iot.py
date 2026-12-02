@@ -7,6 +7,7 @@ derived from real weather data. No physical hardware required.
 """
 
 from fastapi import APIRouter, Query
+from pydantic import BaseModel, Field
 from app.services.iot_service import iot_service
 
 router = APIRouter(prefix="/iot", tags=["Soil & IoT Sensors"])
@@ -81,3 +82,60 @@ async def get_sensor_history(
             "soil_nitrogen_ppm": round(BASELINE["soil_nitrogen_ppm"] + _noise(3.0), 0),
         })
     return {"hours": hours, "readings": history}
+
+
+# ── ML Model Endpoints ────────────────────────────────────────────────────────
+
+class SensorPredictRequest(BaseModel):
+    soil_moisture: float = Field(..., description="Soil moisture (% or raw sensor value)")
+    temperature: float = Field(..., description="Temperature (°C)")
+    air_humidity: float = Field(..., description="Relative humidity (%)")
+
+
+@router.get("/ml/status")
+async def get_ml_status():
+    """
+    Returns the status and metadata for the trained sensor models
+    (Random Forest pump classifier, KMeans clustering, Isolation Forest anomaly detector).
+    """
+    from app.services.sensor_ml_service import sensor_ml_service
+    return sensor_ml_service.get_status()
+
+
+@router.post("/ml/predict")
+async def predict_irrigation_and_anomaly(payload: SensorPredictRequest):
+    """
+    Evaluates sensor readings against:
+    - Random Forest: determines if the irrigation pump should be ON or OFF.
+    - KMeans: identifies field condition category.
+    - Isolation Forest: flags unusual or faulty readings.
+    """
+    from app.services.sensor_ml_service import sensor_ml_service
+    return sensor_ml_service.predict(
+        soil_moisture=payload.soil_moisture,
+        temperature=payload.temperature,
+        air_humidity=payload.air_humidity,
+    )
+
+
+@router.get("/ml/live-decision")
+async def get_live_ml_decision(
+    lat: float = Query(default=12.5218),
+    lon: float = Query(default=76.8951),
+):
+    """
+    Fetches the latest live/simulated telemetry and runs it directly through
+    the trained ML models to generate real-time irrigation decisions and anomaly flags.
+    """
+    from app.services.sensor_ml_service import sensor_ml_service
+    telemetry = await iot_service.get_latest_readings(lat=lat, lon=lon)
+    ml_eval = sensor_ml_service.predict(
+        soil_moisture=telemetry["soil_moisture_pct"],
+        temperature=telemetry["air_temp_c"],
+        air_humidity=telemetry["air_humidity_pct"],
+    )
+    return {
+        "telemetry": telemetry,
+        "ml": ml_eval
+    }
+

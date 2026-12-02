@@ -1,0 +1,40 @@
+{
+ "farm-smoke-1": {
+  "status": "saved",
+  "farm_id": "farm-smoke-1",
+  "geometry": {
+   "type": "Polygon",
+   "coordinates": [
+    [
+     [
+      76.88,
+      12.51
+     ],
+     [
+      76.9,
+      12.51
+     ],
+     [
+      76.9,
+      12.53
+     ],
+     [
+      76.88,
+      12.53
+     ],
+     [
+      76.88,
+      12.51
+     ]
+    ]
+   ]
+  },
+  "area_hectares": 480.9573,
+  "area_acres": 1188.4695,
+  "perimeter_meters": 8772.64,
+  "farmName": "Smoke Field",
+  "cropType": "Tomato",
+  "userId": "dev_farmer_123",
+  "savedAt": "2026-11-02T10:21:09.414074+00:00"
+ }
+}

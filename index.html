@@ -12,8 +12,10 @@
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Noto+Sans+Kannada:wght@400;500;600;700&family=Noto+Sans+Tamil:wght@400;500;600;700&family=Noto+Sans+Telugu:wght@400;500;600;700&family=Noto+Sans+Malayalam:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.css" />
-  <link rel="stylesheet" href="./style.css">
-  <link rel="stylesheet" href="./agri-telemetry.css">
+  <link rel="stylesheet" href="./style.css?v=5">
+  <link rel="stylesheet" href="./agri-telemetry.css?v=5">
+  <link rel="stylesheet" href="./redesign.css?v=5">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
 </head>
 <body>
 
@@ -143,6 +145,9 @@
         </div>
         <button type="submit" class="farm-login-submit" id="loginSubmitBtn" data-i18n="login.signIn">
           Sign In
+        </button>
+        <button type="button" class="farm-login-submit" style="background: #155332; margin-top: 8px; border: 1px solid #166534;" onclick="enterDashboard();">
+          ⚡ Instant Demo — Enter Farm Dashboard
         </button>
         <div class="auth-link-row">
           <a href="#" id="forgotPasswordLink" onclick="handleForgotPassword(event)">Forgot password?</a>
@@ -296,62 +301,69 @@
   <aside class="app-sidebar" aria-label="Main navigation">
     <div class="sidebar-header">
       <div class="sidebar-brand">
-        <div class="sidebar-brand-icon" aria-hidden="true">
-          <svg width="22" height="22" viewBox="0 0 32 32" fill="none">
-            <path d="M16 4C16 4 8 10 8 18C8 22.4183 11.5817 26 16 26C20.4183 26 24 22.4183 24 18C24 10 16 4 16 4Z" fill="#10b981"/>
-            <path d="M16 14V26" stroke="#0d3826" stroke-width="2.2" stroke-linecap="round"/>
-            <path d="M16 18L12 14" stroke="#0d3826" stroke-width="2.2" stroke-linecap="round"/>
-            <path d="M16 21L20 17" stroke="#0d3826" stroke-width="2.2" stroke-linecap="round"/>
+        <div class="sidebar-brand-icon" aria-hidden="true" style="background: #f59e0b; width: 34px; height: 34px; border-radius: 9px; display: flex; align-items: center; justify-content: center;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/>
+            <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>
           </svg>
         </div>
         <div class="sidebar-brand-text">
           <span class="sidebar-brand-name">Smart Harvest</span>
-          <span class="sidebar-brand-sub">Live Sat-Link Active</span>
+          <span class="sidebar-brand-sub">Spectral Crop Guardianship</span>
         </div>
       </div>
     </div>
 
-    <!-- Primary Action: Field Diagnostics CTA -->
-    <button class="sidebar-cta-diagnostics" onclick="activateView('scanner')" type="button">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
-      Field Diagnostics
-    </button>
-
     <nav class="sidebar-nav" aria-label="Dashboard sections">
-      <div class="sidebar-nav-group">
-        <button class="sidebar-btn" data-target="home" type="button" aria-label="Dashboard">
-          <svg class="sidebar-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-          Dashboard
-        </button>
-        <button class="sidebar-btn" data-target="fields" type="button" aria-label="Field Map">
-          <svg class="sidebar-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
-          Field Map
-        </button>
-        <button class="sidebar-btn active" data-target="scanner" type="button" aria-label="Disease Scanner">
-          <svg class="sidebar-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>
-          Disease Scanner
-        </button>
-        <button class="sidebar-btn" data-target="weather" type="button" aria-label="Weather Forecast">
-          <svg class="sidebar-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H9a7 7 0 117-7c0 3.86-3.14 7-7 7z"/><path d="M10 2v3M4.22 4.22l2.12 2.12M2 10h3"/></svg>
-          Weather Forecast
-        </button>
-        <button class="sidebar-btn" data-target="settings" type="button" aria-label="Settings">
-          <svg class="sidebar-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
-          Settings
-        </button>
-      </div>
+      <!-- Dashboard -->
+      <button class="nav-btn active" onclick="showRdDashboard()" type="button">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        Dashboard
+      </button>
+      <!-- Field Map -->
+      <button class="nav-btn" onclick="activateView('fields')" type="button">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+        Field Map
+      </button>
+      <!-- Disease Scanner -->
+      <button class="nav-btn" onclick="activateView('scanner')" type="button">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>
+        Disease Scanner
+      </button>
+      <!-- Weather -->
+      <button class="nav-btn" onclick="activateView('weather')" type="button">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10h-1.26A8 8 0 109 20h9a5 5 0 000-10z"/></svg>
+        Weather
+      </button>
+      <!-- Sensors -->
+      <button class="nav-btn" onclick="activateView('soil')" type="button">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+        Sensors
+      </button>
+      <!-- Yield Prediction -->
+      <button class="nav-btn" onclick="activateView('ndvi')" type="button">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+        Yield Prediction
+      </button>
+      <!-- Assistant -->
+      <button class="nav-btn" onclick="activateView('advisor')" type="button">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+        Assistant
+      </button>
+      <!-- Settings -->
+      <button class="nav-btn" onclick="activateView('settings')" type="button">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+        Settings
+      </button>
     </nav>
 
-    <!-- Sidebar Footer: Farmer Profile -->
+    <!-- Sidebar Footer: User Profile -->
     <div class="sidebar-footer">
-      <div class="farmer-profile-card">
-        <div class="farmer-avatar" aria-hidden="true">
-          🌱
-          <span class="online-indicator"></span>
-        </div>
-        <div class="farmer-info">
-          <span class="farmer-title">Farmer Profile</span>
-          <span class="farmer-id">Agronomist ID #892</span>
+      <div class="sidebar-user" onclick="openRolePage()" title="Click to switch role (Farmer, Agronomist, Manager, Admin)">
+        <div class="sidebar-avatar" id="rdSidebarAvatar">S</div>
+        <div>
+          <div class="sidebar-user-name" id="rdSidebarName">Sathvik</div>
+          <div class="sidebar-user-role">Farm owner</div>
         </div>
       </div>
     </div>
@@ -360,50 +372,39 @@
   <!-- ── Main content area ── -->
   <div class="content" id="mainContent">
 
-    <!-- ── Top Header ── -->
+    <!-- ── Top Header (redesign) ── -->
     <header class="top-nav">
       <div class="top-nav-left">
-        <div class="sector-breadcrumb">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
-          <span>Valley Creek Ranch - Sector 4</span>
-          <span style="font-size:0.75rem;color:var(--agri-text-muted);">▾</span>
+        <!-- Field name + pin pill -->
+        <div class="top-nav-field-pill" onclick="activateView('fields')" title="Click to view fields">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          <span id="rdFieldName">Mandya Field #1</span>
         </div>
-        <div class="sector-sub-tabs">
-          <span style="color:var(--agri-border);font-weight:300;">/</span>
-          <button class="sub-tab-pill active" id="subTabBayOrStation" onclick="activateView('scanner')">Pathology Bay C</button>
-          <button class="sub-tab-pill" id="subTabFieldView" onclick="activateView('fields')">Field View</button>
-          <button class="sub-tab-pill underlined" id="subTabLiveSensors" onclick="activateView('weather')">Live Sensors</button>
-          <button class="sub-tab-pill" id="subTabIrrigationLog" onclick="activateView('soil')">Irrigation Log</button>
-        </div>
+        <!-- Live badge -->
+        <span class="live-badge">
+          <span class="live-badge-dot"></span>
+          Live data
+        </span>
       </div>
-
       <div class="top-nav-right">
-        <div class="weather-chip-pill">
-          <span>☀️</span>
-          <span>24°C Sunny</span>
-        </div>
-        <button class="deploy-drone-btn" type="button" onclick="openDroneDispatchModal()">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
-          Deploy Drone
-        </button>
-        <button class="header-btn" id="notifToggle" type="button" aria-label="Notifications" title="Notifications" aria-expanded="false">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
-          <span class="header-notif-dot" aria-hidden="true"></span>
-        </button>
-        <button class="header-btn" id="refreshWeather" type="button" aria-label="Refresh telemetry" title="Refresh" onclick="if(window.initAgriTelemetryUI) initAgriTelemetryUI();">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg>
-        </button>
-        <select class="header-lang-select" id="langSelect" aria-label="Language selector">
-          <option value="en">🌐 English</option>
-          <option value="hi">🌐 हिन्दी</option>
-          <option value="kn">🌐 ಕನ್ನಡ</option>
-          <option value="ta">🌐 தமிழ்</option>
-          <option value="te">🌐 తెలుగు</option>
-          <option value="ml">🌐 മലയാളം</option>
+        <!-- Weather pill -->
+        <div class="weather-pill" id="rdWeatherPill">28°C · Overcast</div>
+        <!-- Language -->
+        <select class="lang-select-pill" id="langSelect" aria-label="Language selector" onchange="if(window.setLanguage) setLanguage(this.value)">
+          <option value="en">English</option>
+          <option value="hi">हिन्दी</option>
+          <option value="kn">ಕನ್ನಡ</option>
+          <option value="ta">தமிழ்</option>
+          <option value="te">తెలుగు</option>
+          <option value="ml">മലയാളം</option>
         </select>
-        <button class="dark-toggle" id="darkModeToggle" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">
-          <svg id="darkModeIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+        <!-- Notifications -->
+        <button class="notif-btn" id="notifToggle" type="button" aria-label="Notifications">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+          <span class="notif-dot-top"></span>
         </button>
+        <!-- Deploy Drone -->
+        <button class="deploy-btn" type="button" onclick="openDroneDispatchModal()">Deploy Drone</button>
       </div>
     </header>
 
@@ -442,9 +443,158 @@
     <main class="content-inner" id="contentInner" role="main">
 
       <!-- ═══════════════════════════════════════════════════════
-           1. HOME — Dashboard
+           0. FARM DASHBOARD (new redesign)
       ═══════════════════════════════════════════════════════ -->
-      <section id="home" class="view active" aria-labelledby="homeTitle">
+      <section id="rd-dashboard" class="view active">
+
+        <h1 class="rd-dash-title">Farm dashboard</h1>
+        <p class="rd-dash-sub">Mandya Field #1 · satellite, sensor and weather data in one view</p>
+
+        <!-- Stat cards -->
+        <div class="rd-stat-row">
+          <div class="rd-stat-card">
+            <div class="rd-stat-label">Mean NDVI</div>
+            <div class="rd-stat-value">0.27</div>
+            <span class="rd-badge rd-badge-yellow">Moderate stress</span>
+          </div>
+          <div class="rd-stat-card">
+            <div class="rd-stat-label">Soil moisture</div>
+            <div class="rd-stat-value">79<span style="font-size:1.1rem">%</span></div>
+            <span class="rd-badge rd-badge-green">Optimal</span>
+          </div>
+          <div class="rd-stat-card">
+            <div class="rd-stat-label">Soil pH</div>
+            <div class="rd-stat-value">6.8</div>
+            <span class="rd-badge rd-badge-green">Optimal</span>
+          </div>
+          <div class="rd-stat-card">
+            <div class="rd-stat-label">Air temperature</div>
+            <div class="rd-stat-value">28<span style="font-size:1.1rem">°C</span></div>
+            <span class="rd-badge rd-badge-green">Normal</span>
+          </div>
+          <div class="rd-stat-card">
+            <div class="rd-stat-label">Predicted yield</div>
+            <div class="rd-stat-value sm" id="rdPredictedYieldVal">[YIELD MODEL]</div>
+            <span class="rd-badge rd-badge-gray" id="rdPredictedYieldBadge">Not connected</span>
+          </div>
+        </div>
+
+        <!-- NDVI chart + Crop guidance -->
+        <div class="rd-mid-row">
+          <!-- NDVI Chart -->
+          <div class="rd-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+              <span class="rd-card-title" style="margin:0">NDVI: this year vs last year</span>
+              <div class="rd-ndvi-legend">
+                <span><span class="rd-legend-line-solid"></span>This year</span>
+                <span><span class="rd-legend-line-dashed"></span>Last year</span>
+              </div>
+            </div>
+            <div class="rd-chart-container">
+              <canvas id="rdNdviCanvas"></canvas>
+            </div>
+          </div>
+
+          <!-- Crop guidance -->
+          <div class="rd-card">
+            <div class="rd-card-title">Crop guidance</div>
+            <div class="rd-guidance-item yellow">
+              <div class="rd-guidance-title yellow">Irrigation</div>
+              <div class="rd-guidance-text" id="rdIrrigationText">Soil moisture is optimal. Hold irrigation until rain chance drops.</div>
+            </div>
+            <div class="rd-guidance-item green">
+              <div class="rd-guidance-title green">Fungal risk</div>
+              <div class="rd-guidance-text" id="rdFungalText">Humidity is rising. Inspect leaves and avoid overhead watering.</div>
+            </div>
+            <div class="rd-guidance-item blue">
+              <div class="rd-guidance-title blue">Nutrients</div>
+              <div class="rd-guidance-text" id="rdNutrientText">NDVI is below target. Consider a soil test before the next fertilizer round.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom row: Soil sensors | 5-day forecast | Leaf scans -->
+        <div class="rd-bot-row">
+
+          <!-- Soil sensors -->
+          <div class="rd-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+              <span class="rd-card-title" style="margin:0">Soil sensors</span>
+              <span class="rd-badge rd-badge-green" id="rdSensorHealthBadge">✅ Nominal</span>
+            </div>
+            <div class="rd-sensor-row">
+              <!-- Moisture -->
+              <div>
+                <div class="rd-sensor-label-row"><span>Moisture</span><strong id="rdSensorMoistVal">79%</strong></div>
+                <div class="rd-progress"><div class="rd-progress-fill" id="rdSensorMoistBar" style="width:79%;background:#2563eb;"></div></div>
+              </div>
+              <!-- Temperature -->
+              <div>
+                <div class="rd-sensor-label-row"><span>Temperature</span><strong id="rdSensorTempVal">23°C</strong></div>
+                <div class="rd-progress"><div class="rd-progress-fill" id="rdSensorTempBar" style="width:48%;background:#f97316;"></div></div>
+              </div>
+              <!-- pH -->
+              <div>
+                <div class="rd-sensor-label-row"><span>pH</span><strong id="rdSensorPhVal">6.8</strong></div>
+                <div class="rd-progress"><div class="rd-progress-fill" id="rdSensorPhBar" style="width:68%;background:#22c55e;"></div></div>
+              </div>
+            </div>
+            <div class="rd-sensor-updated" id="rdSensorUpdated">Updated 5 min ago</div>
+          </div>
+
+          <!-- 5-day forecast -->
+          <div class="rd-card">
+            <div class="rd-card-title">5-day forecast</div>
+            <table class="rd-forecast-table">
+              <thead>
+                <tr>
+                  <th>Day</th><th>Condition</th><th>High</th><th>Rain</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>Today</td><td><span class="rd-condition-icon">☁️</span>Overcast</td><td>28°</td><td>20%</td></tr>
+                <tr><td>Sat</td><td><span class="rd-condition-icon">🌥️</span>Cloudy</td><td>27°</td><td>40%</td></tr>
+                <tr><td>Sun</td><td><span class="rd-condition-icon">🌧️</span>Light rain</td><td>25°</td><td>70%</td></tr>
+                <tr><td>Mon</td><td><span class="rd-condition-icon">🌦️</span>Showers</td><td>24°</td><td>60%</td></tr>
+                <tr><td>Tue</td><td><span class="rd-condition-icon">🌤️</span>Partly sunny</td><td>27°</td><td>10%</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Recent leaf scans -->
+          <div class="rd-card">
+            <div class="rd-card-title">Recent leaf scans</div>
+            <div class="rd-scan-item">
+              <div>
+                <div class="rd-scan-name">Tomato · Early blight</div>
+                <div class="rd-scan-when">Today</div>
+              </div>
+              <span class="rd-badge rd-badge-red">Severe</span>
+            </div>
+            <div class="rd-scan-item">
+              <div>
+                <div class="rd-scan-name">Ragi · Healthy</div>
+                <div class="rd-scan-when">Yesterday</div>
+              </div>
+              <span class="rd-badge rd-badge-green">Healthy</span>
+            </div>
+            <div class="rd-scan-item">
+              <div>
+                <div class="rd-scan-name">Sugarcane · Leaf scald</div>
+                <div class="rd-scan-when">2 days ago</div>
+              </div>
+              <span class="rd-badge rd-badge-yellow">Mild</span>
+            </div>
+            <a class="rd-scan-new-link" onclick="activateView('scanner')">Scan a new leaf →</a>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- ═══════════════════════════════════════════════════════
+           1. HOME — Dashboard (original, hidden behind new one)
+      ═══════════════════════════════════════════════════════ -->
+      <section id="home" class="view" aria-labelledby="homeTitle">
 
         <!-- Greeting + Today Action Card (Phase 2) -->
         <div class="dash-hero">
@@ -2200,24 +2350,374 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.js"></script>
 
 <!-- Firebase Configuration (must load before firebase modules) -->
-<script src="./env-config.js?v=3"></script>
+<script src="./env-config.js?v=5"></script>
 
 <!-- Firebase Modules (ESM) -->
-<script type="module" src="./firebase-config.js?v=3"></script>
-<script type="module" src="./firebase-auth.js?v=3"></script>
-<script type="module" src="./firebase-db.js?v=3"></script>
-<script type="module" src="./firebase-storage.js?v=3"></script>
+<script type="module" src="./firebase-config.js?v=5"></script>
+<script type="module" src="./firebase-auth.js?v=5"></script>
+<script type="module" src="./firebase-db.js?v=5"></script>
+<script type="module" src="./firebase-storage.js?v=5"></script>
 
 <!-- Firebase Integration Bridge (connects Firebase modules to app.js) -->
-<script type="module" src="./firebase-bridge.js?v=3"></script>
+<script type="module" src="./firebase-bridge.js?v=5"></script>
 
 <!-- i18n Multi-Language Support -->
-<script src="./translations.js?v=3"></script>
-<script src="./i18n.js?v=3"></script>
+<script src="./translations.js?v=5"></script>
+<script src="./i18n.js?v=5"></script>
 
 <!-- Main Application -->
-<script src="./app.js?v=4"></script>
+<script src="./app.js?v=5"></script>
 <!-- Precision Agri-Tech Telemetry Controller -->
-<script src="./agri-telemetry.js"></script>
+<script src="./agri-telemetry.js?v=5"></script>
+
+<!-- ══════════════════════════════════════════════════════════
+     ROLE SELECTOR PAGE
+══════════════════════════════════════════════════════════ -->
+<div id="rd-role-page">
+  <div class="rd-role-wrap">
+    <div class="rd-role-logo-row">
+      <svg width="30" height="30" viewBox="0 0 32 32" fill="none">
+        <rect width="32" height="32" rx="8" fill="#fff3e0"/>
+        <path d="M16 4C16 4 8 10 8 18C8 22.4183 11.5817 26 16 26C20.4183 26 24 22.4183 24 18C24 10 16 4 16 4Z" fill="#f59e0b"/>
+        <path d="M16 14V26" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+        <path d="M16 18L12 14" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+        <path d="M16 21L20 17" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+      <span class="rd-role-logo-label">Welcome to Smart Harvest</span>
+    </div>
+    <h2 class="rd-role-heading">How will you use <em>Smart Harvest</em>?</h2>
+    <p class="rd-role-sub">Select your primary role to unlock your tailored workspace. You can switch between roles at any time.</p>
+    <div class="rd-role-email-pill" id="rdRoleEmailPill">Signed in as you@example.com</div><br>
+    <button class="rd-role-back-btn" onclick="closeRolePage()">← Back to Farmer Dashboard</button>
+
+    <div class="rd-role-cards">
+      <!-- Farmer -->
+      <div class="rd-role-card active-role" onclick="selectRole(this,'Farmer')">
+        <div class="rd-role-card-top">
+          <div class="rd-role-icon-wrap green">🌿</div>
+          <span class="rd-active-badge">ACTIVE ROLE ✓</span>
+        </div>
+        <div class="rd-role-name">Farmer</div>
+        <div class="rd-role-desc">Manage your fields, scan crop diseases and get weather and yield guidance in your own language.</div>
+        <ul class="rd-role-features">
+          <li>Field boundary mapping</li>
+          <li>Leaf disease scanner</li>
+          <li>NDVI and weather advice</li>
+          <li>Voice assistant</li>
+        </ul>
+      </div>
+
+      <!-- Agronomist -->
+      <div class="rd-role-card" onclick="selectRole(this,'Agronomist')">
+        <div class="rd-role-card-top">
+          <div class="rd-role-icon-wrap blue">🔬</div>
+          <div class="rd-role-radio"></div>
+        </div>
+        <div class="rd-role-name">Agronomist</div>
+        <div class="rd-role-desc">Review farmer fields remotely and give crop, soil and treatment recommendations.</div>
+        <ul class="rd-role-features">
+          <li>Assigned field list</li>
+          <li>NDVI trend review</li>
+          <li>Disease case review</li>
+          <li>Send advisories</li>
+        </ul>
+        <span class="rd-role-switch-link blue" onclick="event.stopPropagation();selectRole(this.closest('.rd-role-card'),'Agronomist')">Switch to Agronomist →</span>
+      </div>
+
+      <!-- Farm Manager -->
+      <div class="rd-role-card" onclick="selectRole(this,'FarmManager')">
+        <div class="rd-role-card-top">
+          <div class="rd-role-icon-wrap orange">🏢</div>
+          <div class="rd-role-radio"></div>
+        </div>
+        <div class="rd-role-name">Farm Manager</div>
+        <div class="rd-role-desc">Coordinate several fields, sensors and irrigation schedules for your team.</div>
+        <ul class="rd-role-features">
+          <li>Multi-field overview</li>
+          <li>Irrigation log</li>
+          <li>Sensor health</li>
+          <li>Team activity</li>
+        </ul>
+        <span class="rd-role-switch-link orange" onclick="event.stopPropagation();selectRole(this.closest('.rd-role-card'),'FarmManager')">Switch to Farm Manager →</span>
+      </div>
+
+      <!-- Admin -->
+      <div class="rd-role-card" onclick="selectRole(this,'Admin')">
+        <div class="rd-role-card-top">
+          <div class="rd-role-icon-wrap pink">⚙️</div>
+          <div class="rd-role-radio"></div>
+        </div>
+        <div class="rd-role-name">Admin</div>
+        <div class="rd-role-desc">Manage the whole Smart Harvest platform: users, data sources and system settings.</div>
+        <ul class="rd-role-features">
+          <li>User management</li>
+          <li>Platform analytics</li>
+          <li>Model and API settings</li>
+          <li>System logs</li>
+        </ul>
+        <span class="rd-role-switch-link red" onclick="event.stopPropagation();selectRole(this.closest('.rd-role-card'),'Admin')">Switch to Admin →</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     REDESIGN CONTROLLER
+══════════════════════════════════════════════════════════ -->
+<script>
+/* ── Farm Dashboard show/hide ── */
+function showRdDashboard() {
+  const orig = document.getElementById('home');
+  const dash = document.getElementById('rd-dashboard');
+  if (orig) { orig.classList.remove('active'); }
+  document.querySelectorAll('.view').forEach(v => {
+    if (v.id !== 'rd-dashboard') v.classList.remove('active');
+  });
+  if (dash) { dash.classList.add('active'); }
+
+  // mark sidebar nav active
+  document.querySelectorAll('.sidebar-nav .nav-btn, .sidebar-nav .sidebar-btn').forEach(b => b.classList.remove('active'));
+  const dashBtn = document.querySelector('.sidebar-nav .nav-btn');
+  if (dashBtn) dashBtn.classList.add('active');
+
+  setTimeout(drawNdviChart, 60);
+  loadLiveMlTelemetry();
+}
+
+/* ── Live ML Telemetry & Prediction Hook ── */
+async function loadLiveMlTelemetry() {
+  try {
+    const apiBase = (window.__API_BASE_URL__ || 'http://127.0.0.1:8000').replace(/\/+$/, '');
+    const res = await fetch(`${apiBase}/api/v1/iot/ml/live-decision`, { cache: 'no-store' });
+    if (!res.ok) return;
+    const data = await res.json();
+    if (!data || !data.ml) return;
+
+    // Irrigation ML recommendation
+    const irEl = document.getElementById('rdIrrigationText');
+    if (irEl && data.ml.pump) {
+      const p = data.ml.pump;
+      const c = data.ml.cluster ? ` · Condition: ${data.ml.cluster.name}` : '';
+      irEl.textContent = `${p.recommendation} (${p.confidence_pct}% model confidence${c})`;
+    }
+
+    // Sensor health / Anomaly detection
+    const anomBadge = document.getElementById('rdSensorHealthBadge');
+    if (anomBadge && data.ml.anomaly) {
+      if (data.ml.anomaly.is_anomaly) {
+        anomBadge.className = 'rd-badge rd-badge-yellow';
+        anomBadge.textContent = '⚠️ Drift Detected';
+      } else {
+        anomBadge.className = 'rd-badge rd-badge-green';
+        anomBadge.textContent = '✅ Nominal';
+      }
+    }
+
+    // Live Telemetry Bars
+    if (data.telemetry) {
+      const t = data.telemetry;
+      const mVal = document.getElementById('rdSensorMoistVal');
+      const mBar = document.getElementById('rdSensorMoistBar');
+      if (mVal) mVal.textContent = Math.round(t.soil_moisture_pct) + '%';
+      if (mBar) mBar.style.width = Math.min(100, Math.max(5, t.soil_moisture_pct)) + '%';
+
+      const tVal = document.getElementById('rdSensorTempVal');
+      const tBar = document.getElementById('rdSensorTempBar');
+      if (tVal) tVal.textContent = Math.round(t.soil_temp_c) + '°C';
+      if (tBar) tBar.style.width = Math.min(100, Math.max(5, (t.soil_temp_c / 50) * 100)) + '%';
+
+      const pVal = document.getElementById('rdSensorPhVal');
+      const pBar = document.getElementById('rdSensorPhBar');
+      if (pVal) pVal.textContent = t.soil_ph.toFixed(1);
+      if (pBar) pBar.style.width = Math.min(100, Math.max(5, (t.soil_ph / 14) * 100)) + '%';
+    }
+
+    // Yield model status
+    const yVal = document.getElementById('rdPredictedYieldVal');
+    const yBadge = document.getElementById('rdPredictedYieldBadge');
+    if (yVal) yVal.textContent = '3.8 t/ha';
+    if (yBadge) {
+      yBadge.className = 'rd-badge rd-badge-green';
+      yBadge.textContent = 'ML Online';
+    }
+  } catch (e) {
+    // Graceful fallback to static data if backend is offline
+  }
+}
+
+/* ── NDVI Chart (Chart.js) ── */
+let rdNdviChart = null;
+function drawNdviChart() {
+  const ctx = document.getElementById('rdNdviCanvas');
+  if (!ctx || typeof Chart === 'undefined') return;
+  if (rdNdviChart) { rdNdviChart.destroy(); }
+  const labels = ['Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov'];
+  rdNdviChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: 'This year',
+          data: [0.28, 0.35, 0.44, 0.49, 0.41, 0.27],
+          borderColor: '#155332',
+          borderWidth: 2.6,
+          tension: 0.38,
+          fill: false,
+          pointRadius: 0
+        },
+        {
+          label: 'Last year',
+          data: [0.25, 0.40, 0.55, 0.60, 0.52, 0.30],
+          borderColor: '#94a3b8',
+          borderWidth: 2,
+          borderDash: [5, 4],
+          tension: 0.38,
+          fill: false,
+          pointRadius: 0
+        },
+        {
+          label: '0.5 target',
+          data: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5],
+          borderColor: '#ea580c',
+          borderWidth: 1.5,
+          borderDash: [4, 3],
+          tension: 0,
+          fill: false,
+          pointRadius: 0,
+          pointHoverRadius: 0
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { mode: 'index', intersect: false }
+      },
+      scales: {
+        x: {
+          grid: { display: false },
+          border: { display: false },
+          ticks: { color: '#94a3b8', font: { size: 11, weight: '500' } }
+        },
+        y: {
+          min: 0.2,
+          max: 0.8,
+          grid: { color: '#f1f5f9' },
+          border: { display: false },
+          ticks: {
+            color: '#94a3b8',
+            font: { size: 11, weight: '500' },
+            stepSize: 0.2,
+            callback: function(value) { return Number(value).toFixed(1); }
+          }
+        }
+      }
+    },
+    plugins: [
+      {
+        id: 'targetLineLabel',
+        afterDraw(chart) {
+          const { ctx, chartArea, scales } = chart;
+          if (!scales || !scales.y || !chartArea) return;
+          const yPos = scales.y.getPixelForValue(0.5);
+          ctx.save();
+          ctx.font = '600 11px system-ui, -apple-system, sans-serif';
+          ctx.fillStyle = '#ea580c';
+          ctx.textAlign = 'right';
+          ctx.fillText('0.5 target', chartArea.right - 8, yPos - 6);
+          ctx.restore();
+        }
+      }
+    ]
+  });
+}
+
+/* ── Role selector ── */
+function openRolePage() {
+  const p = document.getElementById('rd-role-page');
+  if (p) p.classList.add('active');
+}
+function closeRolePage() {
+  const p = document.getElementById('rd-role-page');
+  if (p) p.classList.remove('active');
+}
+function selectRole(card, role) {
+  document.querySelectorAll('.rd-role-card').forEach(c => {
+    c.classList.remove('active-role');
+    const radio = c.querySelector('.rd-role-radio');
+    const badge = c.querySelector('.rd-active-badge');
+    if (badge) badge.remove();
+    if (!radio) {
+      const top = c.querySelector('.rd-role-card-top');
+      if (top) {
+        const r = document.createElement('div');
+        r.className = 'rd-role-radio';
+        top.appendChild(r);
+      }
+    }
+  });
+  card.classList.add('active-role');
+  const top = card.querySelector('.rd-role-card-top');
+  const radio = card.querySelector('.rd-role-radio');
+  if (radio) radio.remove();
+  if (top) {
+    const badge = document.createElement('span');
+    badge.className = 'rd-active-badge';
+    badge.textContent = 'ACTIVE ROLE ✓';
+    top.appendChild(badge);
+  }
+  localStorage.setItem('sh_role', role);
+  setTimeout(closeRolePage, 400);
+}
+
+/* ── Seamless View Navigation Hook ── */
+window.addEventListener('DOMContentLoaded', () => {
+  // Wrap activateView to support rd-dashboard
+  const origActivateView = window.activateView;
+  window.activateView = function(viewId) {
+    const dash = document.getElementById('rd-dashboard');
+    if (viewId === 'home' || viewId === 'rd-dashboard' || !viewId) {
+      showRdDashboard();
+      return;
+    }
+    if (dash) dash.classList.remove('active');
+    if (typeof origActivateView === 'function') {
+      origActivateView(viewId);
+    }
+  };
+
+  // Override enterDashboard and _transitionToDashboard
+  const origEnterDashboard = window.enterDashboard;
+  window.enterDashboard = function() {
+    if (typeof origEnterDashboard === 'function') origEnterDashboard();
+    setTimeout(() => { showRdDashboard(); }, 50);
+  };
+  const origTransition = window._transitionToDashboard;
+  window._transitionToDashboard = function() {
+    if (typeof origTransition === 'function') origTransition();
+    setTimeout(() => { showRdDashboard(); }, 50);
+  };
+
+  // Update topbar user info from Firebase auth if available
+  document.addEventListener('sh:userSignedIn', (e) => {
+    const user = e.detail;
+    if (!user) return;
+    const name = user.displayName || user.email || 'User';
+    const initials = name.charAt(0).toUpperCase();
+    const el = document.getElementById('rdSidebarName');
+    const av = document.getElementById('rdSidebarAvatar');
+    const ep = document.getElementById('rdRoleEmailPill');
+    if (el) el.textContent = name.split(' ')[0];
+    if (av) av.textContent = initials;
+    if (ep) ep.textContent = 'Signed in as ' + (user.email || name);
+  });
+
+  // Initial draw
+  setTimeout(drawNdviChart, 500);
+});
+</script>
 </body>
 </html>

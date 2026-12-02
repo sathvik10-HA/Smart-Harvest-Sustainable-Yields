@@ -94,6 +94,28 @@ export function useApp(): AppValue {
   return value;
 }
 
+/**
+ * Drops a stored token whose own `exp` claim is already in the past.
+ *
+ * Firebase ID tokens live for an hour; localStorage does not expire with them.
+ * Reload the app the next morning and every request leaves with a dead token, so
+ * the browser logs a 401 for each endpoint before the app notices and clears it.
+ * Reading the claim here proves nothing — no signature, no trust — it can only
+ * produce a *faster* rejection, and the server still judges every request that
+ * is actually sent. A token this function cannot parse is kept as-is.
+ */
+function unexpiredToken(raw: string | null): string {
+  if (!raw) return "";
+  const payload = raw.split(".")[1];
+  if (!payload) return raw;
+  try {
+    const claims = JSON.parse(atob(payload.replace(/-/g, "+").replace(/_/g, "/")));
+    return typeof claims.exp === "number" && claims.exp * 1000 <= Date.now() ? "" : raw;
+  } catch {
+    return raw;
+  }
+}
+
 function readStored(): Settings {
   if (typeof window === "undefined") return DEFAULTS;
   const pick = (key: string) => {
@@ -105,7 +127,7 @@ function readStored(): Settings {
   };
   return {
     apiBaseUrl: pick("ApiBaseUrl") ?? DEFAULTS.apiBaseUrl,
-    authToken: pick("AuthToken") ?? DEFAULTS.authToken,
+    authToken: unexpiredToken(pick("AuthToken")),
     lat: Number(pick("WeatherLat") ?? DEFAULTS.lat),
     lon: Number(pick("WeatherLon") ?? DEFAULTS.lon),
     locationName: pick("LocationName") ?? DEFAULTS.locationName,
@@ -169,11 +191,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setSettings((prev) => ({ ...prev, ...patch }));
   }, []);
 
-  const api = useMemo(
-    () => createApi({ baseUrl: settings.apiBaseUrl, authToken: settings.authToken }),
-    [settings.apiBaseUrl, settings.authToken],
-  );
-
   /* ── toasts ── */
   const dismissToast = useCallback((id: number) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
@@ -186,6 +203,34 @@ export function AppProvider({ children }: { children: ReactNode }) {
       window.setTimeout(() => dismissToast(id), 4600);
     },
     [dismissToast],
+  );
+
+  /* ── api client ── */
+  // A Firebase ID token expires an hour after it is minted, so the one pasted
+  // into Settings goes stale mid-session. The backend rejects a stale token but
+  // serves the local dev user to a request with no Authorization header, so the
+  // token is dropped on the first 401 and the farmer is told what happened.
+  const staleTokenWarned = useRef<string | null>(null);
+
+  const handleStaleToken = useCallback(() => {
+    if (staleTokenWarned.current !== settings.authToken) {
+      staleTokenWarned.current = settings.authToken;
+      toast(
+        "Expired Firebase token cleared — running as the local dev user. Paste a fresh token in Settings to use your own account.",
+        "warn",
+      );
+    }
+    setSettings((prev) => (prev.authToken ? { ...prev, authToken: "" } : prev));
+  }, [settings.authToken, toast]);
+
+  const api = useMemo(
+    () =>
+      createApi({
+        baseUrl: settings.apiBaseUrl,
+        authToken: settings.authToken,
+        onStaleToken: handleStaleToken,
+      }),
+    [settings.apiBaseUrl, settings.authToken, handleStaleToken],
   );
 
   /* ── farms + backend liveness ── */

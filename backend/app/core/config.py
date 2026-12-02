@@ -16,7 +16,10 @@ class Settings(BaseSettings):
     FIREBASE_PRIVATE_KEY: str = ""
     FIREBASE_CLIENT_EMAIL: str = ""
     FIREBASE_STORAGE_BUCKET: str = "smart-harvest-4cba4.firebasestorage.app"
-    FIREBASE_CREDENTIALS_PATH: str = "app/database/firebase_service_account.json"
+    # Relative paths resolve against the backend/ root (see core/firebase.py).
+    # The key file must be found: an app initialized without a credential makes
+    # every token verification probe the GCE metadata server for ~12s.
+    FIREBASE_CREDENTIALS_PATH: str = "firebase_service_account.json"
 
     # External APIs
     OPENWEATHER_API_KEY: str = ""
@@ -27,6 +30,14 @@ class Settings(BaseSettings):
     GEE_API_KEY: str = ""
     GEE_PROJECT_ID: str = ""
     GEE_SERVICE_ACCOUNT: str = ""
+
+    # Chatbot LLM — model routed through OpenRouter (or Anthropic/Gemini direct).
+    # Keys come from the environment only; never hardcode them in source.
+    CHAT_MODEL: str = "google/gemini-2.5-flash"
+    OPENROUTER_API_KEY: str = ""
+    ANTHROPIC_API_KEY: str = ""
+    GEMINI_API_KEY: str = ""
+    GEMINI_MODEL_NAME: str = "gemini-2.0-flash"
 
     # Authentication
     ALLOW_DEV_AUTH: bool = True

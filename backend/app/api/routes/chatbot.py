@@ -1,17 +1,25 @@
 """
-Gemini-powered Farm Chatbot — "Ask Your Farm Anything"
+LLM-powered Farm Chatbot — "Ask Your Farm Anything"
 
-Grounded in the field's real weather, soil, disease scan history, and NDVI data.
-Uses Gemini 2.5 Flash via Google GenAI SDK (or httpx fallback).
+Grounded in the field's real weather, soil, disease scan history, and NDVI
+data. The reply chain is configuration-driven (keys live in backend/.env and
+are never written into source):
+
+1. OpenRouter (``OPENROUTER_API_KEY``/``ANTHROPIC_API_KEY`` + ``CHAT_MODEL``)
+2. Google Gemini direct (``GEMINI_API_KEY``)
+3. Rule-based advisor text (always available, offline)
+
+Multilingual: the interface language is sent with every request and the model
+is instructed to answer in it. Speech-to-text and text-to-speech run in the
+browser (Web Speech API) so no extra backend service is required.
 """
 
 import datetime
-import json
 import logging
 from typing import Optional, List
 
-from fastapi import APIRouter, HTTPException, Depends, Query
-from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi import APIRouter, Depends
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from app.core.config import settings
@@ -20,6 +28,19 @@ from app.core.security import get_current_user, UserToken
 logger = logging.getLogger("smart_harvest.chatbot")
 
 router = APIRouter(prefix="/chatbot", tags=["Farm Chatbot"])
+
+
+# Language code → name, covering every locale the UI offers (all 22 scheduled
+# Indian languages plus English). Unknown codes fall through to English.
+LANGUAGE_NAMES = {
+    "en": "English", "hi": "Hindi", "kn": "Kannada", "ta": "Tamil",
+    "te": "Telugu", "ml": "Malayalam", "bn": "Bengali", "mr": "Marathi",
+    "gu": "Gujarati", "pa": "Punjabi", "or": "Odia", "as": "Assamese",
+    "ur": "Urdu", "ne": "Nepali", "mai": "Maithili", "dog": "Dogri",
+    "doi": "Dogri", "kok": "Konkani", "sd": "Sindhi", "ks": "Kashmiri",
+    "mni": "Manipuri (Meiteilon)", "brx": "Bodo", "sat": "Santali",
+    "sa": "Sanskrit",
+}
 
 
 # ── Schemas ─────────────────────────────────────────────────────────────
@@ -39,73 +60,147 @@ class ChatRequest(BaseModel):
 # ── Context Gatherer ────────────────────────────────────────────────────
 
 async def _gather_farm_context(farm_id: Optional[str], user_id: str) -> str:
-    """Pull real weather, NDVI, soil, and disease data to ground the chatbot."""
-    context_parts = []
+    """Pull real weather, NDVI, soil and disease data to ground the chatbot."""
+    context_parts: List[str] = []
+    lat: Optional[float] = None
+    lon: Optional[float] = None
 
+    # Farm identity via the same service the API exposes (works with the
+    # in-memory fallback store, not only against live Firestore).
+    farm: dict = {}
+    if farm_id:
+        try:
+            from app.services.farm_service import farm_service
+            farm = await farm_service.get_farm_by_id(user_id, farm_id)
+        except Exception as e:
+            logger.debug(f"[Chatbot] Farm lookup failed: {e}")
+    if farm:
+        context_parts.append(
+            f"Farm: {farm.get('farmName') or farm.get('name') or farm_id}, "
+            f"Location: {farm.get('location', 'Unknown')}, "
+            f"Crop: {farm.get('cropType') or farm.get('crop') or 'Mixed'}, "
+            f"Stage: {farm.get('growthStage') or 'Unknown'}, "
+            f"Area: {farm.get('area', 'Unknown')} acres"
+        )
+        lat, lon = farm.get("latitude"), farm.get("longitude")
+
+    # Real current weather for the farm coordinates (Open-Meteo, key-free)
     try:
-        from app.database.firebase_config import db
-        if db and farm_id:
-            # Farm info
-            farm_doc = db.collection("farms").document(farm_id).get()
-            if farm_doc.exists:
-                farm = farm_doc.to_dict()
-                context_parts.append(f"Farm: {farm.get('name', farm_id)}, "
-                                     f"Location: {farm.get('location', 'Unknown')}, "
-                                     f"Crop: {farm.get('crop', 'Mixed')}, "
-                                     f"Area: {farm.get('area', 'Unknown')} acres")
-
-            # Latest disease scans
-            scans = db.collection("disease_scans") \
-                      .where("farm_id", "==", farm_id) \
-                      .order_by("timestamp", direction="DESCENDING") \
-                      .limit(3).stream()
-            scan_list = []
-            for s in scans:
-                d = s.to_dict()
-                scan_list.append(f"{d.get('disease', 'Unknown')} (confidence: {d.get('confidence', 0):.0%}) on {d.get('timestamp', '')}")
-            if scan_list:
-                context_parts.append(f"Recent disease scans: {'; '.join(scan_list)}")
-
-            # Latest NDVI
-            ndvi_docs = db.collection("satellite_history") \
-                          .where("farm_id", "==", farm_id) \
-                          .order_by("timestamp", direction="DESCENDING") \
-                          .limit(1).stream()
-            for n in ndvi_docs:
-                nd = n.to_dict()
-                analysis = nd.get("analysis", {})
-                context_parts.append(f"Latest NDVI: mean={analysis.get('meanNDVI', 'N/A')}, "
-                                     f"health={analysis.get('status', 'N/A')}, "
-                                     f"date={analysis.get('observationDate', 'N/A')}")
-
+        if lat is not None and lon is not None:
+            from app.weather.openmeteo_client import open_meteo_client
+            report = await open_meteo_client.get_weather(float(lat), float(lon))
+            cur = report.get("current", {})
+            forecast = report.get("forecast", [])
+            rain7 = sum((d.get("precipitationSum") or 0) for d in forecast)
+            context_parts.append(
+                f"Current weather: {cur.get('temperature')}°C, {cur.get('condition')}, "
+                f"humidity {cur.get('humidity')}%, wind {cur.get('windSpeed')} km/h. "
+                f"7-day forecast rainfall total: {round(rain7, 1)} mm."
+            )
+            if forecast:
+                nxt = forecast[0]
+                context_parts.append(
+                    f"Tomorrow: max {nxt.get('temperatureMax')}°C / min {nxt.get('temperatureMin')}°C, "
+                    f"{nxt.get('precipitationSum')} mm, {nxt.get('condition')}."
+                )
     except Exception as e:
-        logger.debug(f"Context gathering partial failure: {e}")
+        logger.debug(f"[Chatbot] Weather context unavailable: {e}")
 
-    # Add current date/time
-    context_parts.append(f"Current date/time: {datetime.datetime.now().strftime('%Y-%m-%d %H:%M')}")
+    # Derived soil telemetry (same advisories the sensors screen shows)
+    try:
+        if lat is not None and lon is not None:
+            from app.services.iot_service import iot_service
+            soil = await iot_service.get_latest_readings(float(lat), float(lon))
+            context_parts.append(
+                f"Soil: moisture {soil.get('soil_moisture_pct')}%, temp {soil.get('soil_temperature_c')}°C, "
+                f"pH {soil.get('soil_ph')}, N {soil.get('soil_nitrogen_ppm')} ppm, "
+                f"P {soil.get('soil_phosphorus_ppm')} ppm, K {soil.get('soil_potassium_ppm')} ppm."
+            )
+    except Exception as e:
+        logger.debug(f"[Chatbot] Soil context unavailable: {e}")
 
-    # Add synthetic weather context if no real data
-    if not any("weather" in p.lower() for p in context_parts):
-        context_parts.append("Current weather: 28°C, partly cloudy, humidity 68%, "
-                             "wind 12 km/h NW. Forecast: light rain expected tomorrow.")
+    # Recent disease scans
+    if farm_id:
+        try:
+            from app.database.repositories.analysis_repository import analysis_repo
+            scans = await analysis_repo.get_user_disease_history(user_id, farm_id)
+            if scans:
+                lines = [
+                    f"{s.get('disease') or s.get('predictedDisease') or 'Unknown'} "
+                    f"(confidence {round(float(s.get('confidence') or 0) * 100)}%)"
+                    for s in scans[-3:]
+                ]
+                context_parts.append(f"Recent disease scans: {'; '.join(lines)}")
+        except Exception as e:
+            logger.debug(f"[Chatbot] Disease history unavailable: {e}")
 
-    return "\n".join(context_parts) if context_parts else "No specific farm data available."
+    # Latest NDVI from the unified satellite history store
+    if farm_id:
+        try:
+            from app.database.repositories.analysis_repository import analysis_repo
+            history = await analysis_repo.get_farm_satellite_history(farm_id)
+            if history:
+                latest = history[-1]
+                context_parts.append(
+                    f"Latest NDVI: mean={latest.get('meanNDVI', 'N/A')}, "
+                    f"health={latest.get('status', 'N/A')}, "
+                    f"date={latest.get('observationDate', 'N/A')}, "
+                    f"source={latest.get('dataSource', 'unknown')}"
+                )
+        except Exception as e:
+            logger.debug(f"[Chatbot] NDVI history unavailable: {e}")
+
+    context_parts.append(
+        f"Current date/time: {datetime.datetime.now().strftime('%Y-%m-%d %H:%M')}"
+    )
+
+    return "\n".join(context_parts) if len(context_parts) > 1 else "No specific farm data available."
 
 
-# ── Gemini Call ─────────────────────────────────────────────────────────
+# ── LLM calls ───────────────────────────────────────────────────────────
 
-async def _call_gemini(system_prompt: str, messages: list, user_msg: str) -> str:
-    """Call Gemini via httpx with the Generative Language API."""
+async def _call_openrouter(system_prompt: str, messages: list, user_msg: str) -> Optional[str]:
+    """OpenAI-compatible chat via OpenRouter. Key may live in either env var."""
     import httpx
 
-    api_key = getattr(settings, "GEE_API_KEY", "") or ""
-    firebase_api_key = "AIzaSyBCfyBsKbTCmDxtv3Q4IVfp_1haO3S5ymI"
-    key = api_key or firebase_api_key
+    key = settings.OPENROUTER_API_KEY or settings.ANTHROPIC_API_KEY
+    if not key:
+        return None
 
-    # Try Google GenAI REST endpoint
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={key}"
+    contents = [{"role": m.get("role", "user"), "content": m.get("content", "")} for m in messages[-10:]]
+    contents.append({"role": "user", "content": user_msg})
 
-    # Build conversation
+    try:
+        async with httpx.AsyncClient(timeout=30) as client:
+            resp = await client.post(
+                "https://openrouter.ai/api/v1/chat/completions",
+                headers={"Authorization": f"Bearer {key}"},
+                json={
+                    "model": settings.CHAT_MODEL,
+                    "messages": [{"role": "system", "content": system_prompt}, *contents],
+                    "max_tokens": 1024,
+                    "temperature": 0.7,
+                },
+            )
+            if resp.status_code == 200:
+                choice = resp.json().get("choices", [{}])[0]
+                text = choice.get("message", {}).get("content")
+                if text:
+                    return text
+            logger.warning(f"[Chatbot] OpenRouter error {resp.status_code}: {resp.text[:200]}")
+    except Exception as e:
+        logger.warning(f"[Chatbot] OpenRouter call failed: {e}")
+    return None
+
+
+async def _call_gemini(system_prompt: str, messages: list, user_msg: str) -> Optional[str]:
+    """Google Generative Language API with an API key from configuration."""
+    import httpx
+
+    key = settings.GEMINI_API_KEY
+    if not key:
+        return None
+
     contents = []
     for msg in messages[-10:]:  # Keep last 10 for context window
         contents.append({
@@ -114,69 +209,73 @@ async def _call_gemini(system_prompt: str, messages: list, user_msg: str) -> str
         })
     contents.append({"role": "user", "parts": [{"text": user_msg}]})
 
-    payload = {
-        "contents": contents,
-        "systemInstruction": {
-            "parts": [{"text": system_prompt}]
-        },
-        "generationConfig": {
-            "temperature": 0.7,
-            "maxOutputTokens": 1024,
-            "topP": 0.9,
-        }
-    }
-
     try:
         async with httpx.AsyncClient(timeout=30) as client:
-            resp = await client.post(url, json=payload)
+            resp = await client.post(
+                "https://generativelanguage.googleapis.com/v1beta/models/"
+                f"{settings.GEMINI_MODEL_NAME or 'gemini-2.0-flash'}:generateContent?key={key}",
+                json={
+                    "contents": contents,
+                    "systemInstruction": {"parts": [{"text": system_prompt}]},
+                    "generationConfig": {"temperature": 0.7, "maxOutputTokens": 1024, "topP": 0.9},
+                },
+            )
             if resp.status_code == 200:
-                data = resp.json()
-                candidates = data.get("candidates", [])
+                candidates = resp.json().get("candidates", [])
                 if candidates:
                     parts = candidates[0].get("content", {}).get("parts", [])
                     if parts:
-                        return parts[0].get("text", "I couldn't generate a response.")
-            logger.warning(f"Gemini API error {resp.status_code}: {resp.text[:300]}")
+                        return parts[0].get("text", "")
+            logger.warning(f"[Chatbot] Gemini API error {resp.status_code}: {resp.text[:200]}")
     except Exception as e:
-        logger.warning(f"Gemini API call failed: {e}")
+        logger.warning(f"[Chatbot] Gemini API call failed: {e}")
+    return None
 
-    # Fallback: rule-based response
-    return _rule_based_response(user_msg)
+
+async def _call_llm(system_prompt: str, messages: list, user_msg: str) -> tuple[str, str]:
+    """Try each configured provider in order; return (reply, provider)."""
+    reply = await _call_openrouter(system_prompt, messages, user_msg)
+    if reply:
+        return reply, f"openrouter:{settings.CHAT_MODEL}"
+    reply = await _call_gemini(system_prompt, messages, user_msg)
+    if reply:
+        return reply, "gemini"
+    return _rule_based_response(user_msg), "rule-based"
 
 
 def _rule_based_response(message: str) -> str:
-    """Fallback when Gemini is unavailable."""
+    """Fallback when no LLM provider is configured (or the call failed)."""
     msg = message.lower()
 
     if any(w in msg for w in ["rain", "weather", "forecast", "temperature"]):
-        return ("🌦️ Based on current conditions: Temperature is 28°C with 68% humidity. "
-                "Light rain expected tomorrow afternoon. Consider delaying any spraying operations. "
-                "Ensure field drainage channels are clear.")
+        return ("🌦️ Check the Weather screen for the live Open-Meteo forecast for your field. "
+                "General rule: if more than 15 mm is forecast within 48 hours, postpone irrigation "
+                "and any foliar spraying, and clear drainage channels first.")
 
     if any(w in msg for w in ["water", "irrigat", "moisture"]):
-        return ("💧 Current soil moisture is at 42% — slightly below optimal. "
-                "Recommended: Apply 15mm drip irrigation this evening. "
-                "With rain forecast tomorrow, reduce irrigation to 50% of normal schedule.")
+        return ("💧 The Live Sensors screen shows modeled soil moisture for your field. "
+                "Below 30% — irrigate; 30–45% — light evening irrigation; above 45% — hold. "
+                "Cut the next cycle in half if measurable rain arrives.")
 
     if any(w in msg for w in ["pest", "insect", "bug", "worm"]):
-        return ("🐛 No active pest alerts for your region. However, with rising humidity, "
-                "watch for aphid activity on leaf undersides. If spotted, apply neem oil (3%) "
-                "as a preventive measure. Check traps weekly.")
+        return ("🐛 With rising humidity, scout leaf undersides for aphids and damage twice a week. "
+                "If spotted, apply neem oil (3%) as a preventive measure and check sticky traps weekly. "
+                "Run a leaf scan on the Disease screen for a diagnosed recommendation.")
 
     if any(w in msg for w in ["ndvi", "satellite", "health", "crop status"]):
-        return ("🛰️ Latest NDVI analysis shows mean vegetation index of 0.72 (Healthy). "
-                "85% of your field shows dense healthy canopy. "
-                "Eastern section shows slightly lower values — consider targeted fertilization.")
+        return ("🛰️ Run 'Analyze NDVI' on the Field Diagnostics screen for the latest Sentinel-2 "
+                "read of your parcel. Values above 0.6 mean dense healthy canopy; below 0.3 needs "
+                "an on-ground inspection of the flagged zone.")
 
     if any(w in msg for w in ["fertiliz", "nutrient", "npk", "nitrogen"]):
-        return ("🌱 Based on your crop stage and soil data: Apply DAP @ 100kg/acre. "
-                "Split nitrogen into 3 doses — basal, tillering, and panicle initiation. "
-                "Your soil pH is 6.5 — ideal for nutrient uptake.")
+        return ("🌱 Split nitrogen into three doses — basal, tillering/vegetative, and "
+                "panicle/flowering — and water immediately after top dressing. The AI Recommendations "
+                "screen computes crop- and stage-specific rates from your field data.")
 
     if any(w in msg for w in ["harvest", "yield", "when to harvest"]):
-        return ("🌾 Based on current NDVI trends and crop calendar, estimated harvest window "
-                "is in 3-4 weeks. Current predicted yield: 4.2 tonnes/acre. "
-                "Monitor grain moisture — target 14% for optimal harvest.")
+        return ("🌾 Open the Season & Yield screen: it compares this season's NDVI with last year's "
+                "and produces a yield estimate with confidence. Monitor grain/produce moisture toward "
+                "the expected harvest date stored on the farm record.")
 
     return ("🌱 I'm your Smart Harvest farm advisor! I can help with:\n"
             "• 🌦️ Weather forecasts & alerts\n"
@@ -191,20 +290,18 @@ def _rule_based_response(message: str) -> str:
 # ── Endpoints ───────────────────────────────────────────────────────────
 
 @router.post("/ask", summary="Ask the farm chatbot a question")
-async def ask_chatbot(req: ChatRequest):
+async def ask_chatbot(
+    req: ChatRequest,
+    current_user: UserToken = Depends(get_current_user),
+):
     """
-    Gemini-grounded chatbot that answers farming questions
+    LLM-grounded chatbot that answers farming questions
     using the field's real data context.
     """
     # Gather farm context
-    context = await _gather_farm_context(req.farmId, "demo-user")
+    context = await _gather_farm_context(req.farmId, current_user.uid)
 
-    # System prompt
-    lang_name = {
-        "en": "English", "hi": "Hindi", "kn": "Kannada", "ta": "Tamil",
-        "te": "Telugu", "ml": "Malayalam", "bn": "Bengali", "mr": "Marathi",
-        "gu": "Gujarati", "pa": "Punjabi", "or": "Odia", "as": "Assamese", "ur": "Urdu"
-    }.get(req.language, "English")
+    lang_name = LANGUAGE_NAMES.get(req.language, "English")
 
     system_prompt = f"""You are Smart Harvest Farm Advisor — an expert agricultural AI assistant for Indian farmers.
 
@@ -221,11 +318,11 @@ INSTRUCTIONS:
 - Keep responses under 200 words unless the question needs detail
 - Reference the actual farm data above when relevant"""
 
-    # Build message history
+    # Build message history (roles preserved as sent by the client)
     history = [{"role": m.role, "content": m.content} for m in req.history]
 
-    # Call Gemini
-    response = await _call_gemini(system_prompt, history, req.message)
+    # Call the configured LLM chain
+    response, provider = await _call_llm(system_prompt, history, req.message)
 
     return JSONResponse(content={
         "success": True,
@@ -233,7 +330,8 @@ INSTRUCTIONS:
             "reply": response,
             "farmId": req.farmId,
             "timestamp": datetime.datetime.now(datetime.timezone.utc).isoformat(),
-            "model": "gemini-2.0-flash",
+            "model": provider,
+            "language": req.language,
             "grounded": bool(context and "No specific farm data" not in context),
         }
     })

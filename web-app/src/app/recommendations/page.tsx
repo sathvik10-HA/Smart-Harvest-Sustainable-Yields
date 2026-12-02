@@ -19,6 +19,15 @@ import { useEffect, useRef, useState } from "react";
 import { useApp } from "@/components/AppProvider";
 import { Icon } from "@/components/Icon";
 import {
+  createRecognition,
+  recognitionSupported,
+  speak,
+  speechLocaleFor,
+  stopSpeaking,
+  synthesisSupported,
+  type VoiceRecognition,
+} from "@/lib/voice";
+import {
   Card,
   EmptyState,
   ErrorNote,
@@ -49,7 +58,7 @@ interface Turn {
 }
 
 export default function RecommendationsPage() {
-  const { api, settings, farm, lang, ready } = useApp();
+  const { api, settings, farm, lang, ready, t } = useApp();
   const [rec, setRec] = useState<Recommendation | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -58,6 +67,9 @@ export default function RecommendationsPage() {
   const [draft, setDraft] = useState("");
   const [asking, setAsking] = useState(false);
   const [askError, setAskError] = useState<string | null>(null);
+  const [listening, setListening] = useState(false);
+  const [autoSpeak, setAutoSpeak] = useState(false);
+  const recRef = useRef<VoiceRecognition | null>(null);
   const logRef = useRef<HTMLDivElement>(null);
 
   const farmId = settings.selectedFarmId;
@@ -102,13 +114,13 @@ export default function RecommendationsPage() {
     const before = turns;
     setTurns([...before, { role: "user", text }]);
     try {
-      // Only prior assistant turns are replayed as history; the backend tags
-      // every entry it receives as `assistant`, which is how it separates the
-      // new `message` from the conversation so far.
-      const history = before.filter((t) => t.role === "assistant").map((t) => t.text);
+      // Replay the whole transcript with role tags so the backend can separate
+      // conversation history from the new message and answer in context.
+      const history = before.map((turn) => ({ role: turn.role, content: turn.text }));
       const reply = await api.askChatbot(text, { farmId, history, language: lang });
       const answer = reply.reply ?? reply.response ?? reply.answer ?? "No response returned.";
       setTurns((prev) => [...prev, { role: "assistant", text: answer }]);
+      if (autoSpeak) speak(answer, speechLocaleFor(lang));
     } catch (caught) {
       /* Roll the transcript back so a failed turn is not left half-sent. */
       setTurns(before);
@@ -120,6 +132,35 @@ export default function RecommendationsPage() {
   }
 
   const rows = recommendationsOf(rec);
+
+  // Toggle the microphone. Speech is dropped into the draft box so the farmer
+  // can review/correct before sending rather than firing blind.
+  function toggleMic() {
+    if (listening) {
+      recRef.current?.stop();
+      setListening(false);
+      return;
+    }
+    const rec = createRecognition(
+      speechLocaleFor(lang),
+      (heard) => setDraft((current) => (current ? `${current} ${heard}` : heard)),
+      () => setListening(false),
+    );
+    if (!rec) return;
+    recRef.current = rec;
+    stopSpeaking();
+    setListening(true);
+    rec.start();
+  }
+
+  // Stop any playback / capture when leaving the page.
+  useEffect(
+    () => () => {
+      recRef.current?.stop();
+      stopSpeaking();
+    },
+    [],
+  );
 
   return (
     <>
@@ -219,6 +260,18 @@ export default function RecommendationsPage() {
                   {turn.role === "assistant" && (
                     <span className="mb-1 flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.1em] text-primary">
                       <Icon name="leaf" size={11} /> Advisor
+                      {synthesisSupported() && (
+                        <button
+                          type="button"
+                          className="ml-1 inline-flex items-center gap-1 rounded-full border border-line px-1.5 py-0.5 text-[10px] normal-case tracking-normal text-muted hover:text-primary"
+                          onClick={() => speak(turn.text, speechLocaleFor(lang))}
+                          title={t("chat.speak")}
+                          aria-label={t("chat.speak")}
+                        >
+                          <Icon name="speaker" size={11} />
+                          {t("chat.speak")}
+                        </button>
+                      )}
                     </span>
                   )}
                   <p className="whitespace-pre-wrap text-[12.5px] leading-relaxed">{turn.text}</p>
@@ -244,11 +297,23 @@ export default function RecommendationsPage() {
               void ask(draft);
             }}
           >
+            {recognitionSupported() && (
+              <button
+                type="button"
+                className="btn btn-ghost shrink-0"
+                onClick={toggleMic}
+                data-listening={listening}
+                aria-pressed={listening}
+                title={listening ? t("chat.micStop") : t("chat.mic")}
+              >
+                <Icon name={listening ? "stop" : "mic"} size={16} />
+              </button>
+            )}
             <input
               className="field flex-1"
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
-              placeholder="Ask about irrigation, nutrients, pests…"
+              placeholder={listening ? "Listening…" : "Ask about irrigation, nutrients, pests…"}
               aria-label="Question for the farm advisor"
               disabled={asking}
             />
@@ -257,6 +322,17 @@ export default function RecommendationsPage() {
               Ask
             </button>
           </form>
+          {synthesisSupported() && (
+            <label className="flex cursor-pointer items-center gap-2 text-[11px] text-muted">
+              <input
+                type="checkbox"
+                className="accent-[rgb(20,83,45)]"
+                checked={autoSpeak}
+                onChange={(event) => setAutoSpeak(event.target.checked)}
+              />
+              Read every answer aloud
+            </label>
+          )}
           <p className="text-[11px] leading-relaxed text-faint">
             Answers arrive in {lang === "en" ? "English" : lang.toUpperCase()} because the interface language is
             sent with the request.

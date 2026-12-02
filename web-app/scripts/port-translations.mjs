@@ -1,8 +1,18 @@
-// Converts the legacy frontend's `window.__TRANSLATIONS__` global into a typed
-// ES module the Next.js app can import. Re-run after editing
-// ../../frontend/translations.js:
+// Re-syncs the legacy frontend's `window.__TRANSLATIONS__` global into the
+// per-locale JSON files that power the app's i18n loader
+// (`src/lib/i18n/locales/<code>.json`). Re-run after editing
+// `../../frontend/translations.js`:
 //
-//   node scripts/port-translations.mjs
+//   npm run i18n:port
+//
+// This does NOT write `src/lib/translations.ts` anymore — that file is a thin
+// facade over `src/lib/i18n/index.ts`. Coverage is computed dynamically by the
+// loader from whatever is in the JSON files, so there is no generated blob.
+//
+// Merge semantics: legacy keys win for keys they define, but any key that only
+// exists in the current JSON file is preserved (so locale-specific additions
+// that the legacy file never had — e.g. season/yield/chat strings — survive a
+// re-port). Languages absent from the legacy file are left untouched.
 //
 import fs from "node:fs";
 import path from "node:path";
@@ -11,7 +21,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "..");
 const source = path.resolve(root, "../frontend/translations.js");
-const target = path.join(root, "src/lib/translations.ts");
+const localesDir = path.join(root, "src/lib/i18n/locales");
 
 if (!fs.existsSync(source)) {
   console.error(`Missing source file: ${source}`);
@@ -30,76 +40,21 @@ if (!parsed || typeof parsed !== "object") {
   process.exit(1);
 }
 
-const NATIVE_NAMES = {
-  en: "English",
-  hi: "Hindi",
-  kn: "Kannada",
-  ta: "Tamil",
-  te: "Telugu",
-  ml: "Malayalam",
-  bn: "Bengali",
-  mr: "Marathi",
-  gu: "Gujarati",
-  pa: "Punjabi",
-  or: "Odia",
-  as: "Assamese",
-  ur: "Urdu",
-};
+fs.mkdirSync(localesDir, { recursive: true });
 
-const languages = Object.keys(parsed).map((code) => ({
-  code,
-  label: NATIVE_NAMES[code] ?? code,
-  // Coverage is emitted so the UI can tell the farmer how much of the
-  // interface actually translates before they pick a locale.
-  coverage: Math.round(
-    (Object.keys(parsed[code]).length / Object.keys(parsed.en).length) * 100,
-  ),
-}));
-
-const missing = Object.keys(parsed.en).filter(
-  (key) => !Object.values(parsed).every((dict) => dict[key]),
-);
-
-const complete = Object.keys(parsed.en).length - missing.length;
-
-const output = `/**
- * Translated UI strings, ported verbatim from the legacy frontend
- * (frontend/translations.js). Keys are dot-namespaced by screen.
- *
- * Regenerate with: node scripts/port-translations.mjs
- * Source languages: ${languages.map((l) => l.code).join(", ")}
- *
- * Only ${complete} of ${Object.keys(parsed.en).length} English keys are present in every locale — the
- * rest fall back to English at render time, so locale pickers should show
- * LANGUAGES[].coverage rather than implying a full translation.
- */
-
-const TRANSLATIONS_DATA = ${JSON.stringify(parsed, null, 2)};
-
-export type Lang = keyof typeof TRANSLATIONS_DATA;
-
-/**
- * Widened to a string index so callers can pass a dynamically built key. The
- * literal key union would only ever force a cast at the call site.
- */
-export const TRANSLATIONS: Record<Lang, Record<string, string>> = TRANSLATIONS_DATA;
-
-export const LANGUAGES: { code: Lang; label: string; coverage: number }[] = ${JSON.stringify(languages, null, 2)};
-
-/**
- * Resolves a dot-namespaced key for a language, falling back to English and
- * then to the raw key so a missing string degrades to something readable
- * rather than blank UI.
- */
-export function translate(lang: Lang, key: string): string {
-  const dict = TRANSLATIONS[lang] ?? TRANSLATIONS.en;
-  return dict[key] || TRANSLATIONS.en[key] || key;
+let written = 0;
+for (const [code, dict] of Object.entries(parsed)) {
+  const file = path.join(localesDir, `${code}.json`);
+  const existing = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : {};
+  // Legacy keys take precedence; existing-only keys are preserved.
+  const merged = { ...existing, ...dict };
+  const sorted = Object.fromEntries(
+    Object.entries(merged).sort(([a], [b]) => a.localeCompare(b)),
+  );
+  fs.writeFileSync(file, `${JSON.stringify(sorted, null, 2)}\n`, "utf8");
+  const added = Object.keys(sorted).length - Object.keys(existing).length;
+  console.log(`${code}.json: ${Object.keys(sorted).length} keys${added > 0 ? ` (+${added})` : ""}`);
+  written++;
 }
-`;
 
-fs.mkdirSync(path.dirname(target), { recursive: true });
-fs.writeFileSync(target, output, "utf8");
-
-console.log(
-  `Wrote ${path.relative(process.cwd(), target)} — ${languages.length} locales, ${Object.keys(parsed.en).length} English keys${missing.length ? `, ${missing.length} incomplete` : ""}.`,
-);
+console.log(`Synced ${written} legacy locales into ${path.relative(process.cwd(), localesDir)}/.`);

@@ -208,6 +208,7 @@ export interface ChatReply {
   answer?: string;
   farmId?: string;
   model?: string;
+  language?: string;
   grounded?: boolean;
   timestamp?: string;
 }
@@ -224,6 +225,9 @@ export interface Recommendation {
   weather_advice?: string;
   generalAdvice?: string;
   general_advice?: string;
+  cropGuidance?: CropGuidance | null;
+  daysSinceSowing?: number;
+  daysToHarvestEstimate?: number;
   harvestWindow?: string;
   disclaimer?: string;
   createdAt?: string;
@@ -301,4 +305,85 @@ export interface GeeStatus {
   fallback_active?: boolean;
   project_id?: string | null;
   api_key_configured?: boolean;
+}
+
+/** `GET /gee/ndvi/season/{farmId}` — last-year vs this-year NDVI comparison. */
+export interface SeasonComparison {
+  farmId: string;
+  dataSource?: string;
+  thisYear: SeasonWindow;
+  lastYear: SeasonWindow;
+  deltaMean?: number;
+  trend?: "improving" | "declining" | "stable";
+  monthly: SeasonMonth[];
+  generatedAt?: string;
+}
+
+export interface SeasonWindow {
+  start: string;
+  end: string;
+  meanNdvi: number;
+  points: NdviTimeseriesPoint[];
+}
+
+export interface SeasonMonth {
+  month: string; // "01".."12"
+  thisYear?: number | null;
+  lastYear?: number | null;
+  delta?: number | null;
+}
+
+/** `POST /yield/predict/{farmId}` — prediction + evidence + model card. */
+export interface YieldBundle {
+  prediction: YieldPrediction;
+  evidence?: Record<string, unknown>;
+  model?: Record<string, unknown>;
+}
+
+export interface YieldPrediction {
+  crop?: string;
+  knownCrop?: boolean;
+  predictedYieldTHa?: number;
+  confidenceLowTHa?: number;
+  confidenceHighTHa?: number;
+  quintalsPerHectare?: number;
+  percentOfPotential?: number;
+  potentialTHa?: number;
+  predictedTotalTonnes?: number;
+  areaHectares?: number;
+  dominantFactors?: string[];
+}
+
+/** `GET /recommendations/crop/{cropType}` — per-crop agronomic profile. */
+export interface CropGuidance {
+  crop: string;
+  known?: boolean;
+  season?: string;
+  durationDays?: number;
+  currentStage?: string;
+  stageAdvice?: string;
+  waterRequirementMm?: number;
+  irrigationIntervalDays?: number;
+  criticalStages?: string[];
+  nutritionPlan?: { basal?: string; topdress_n?: string };
+  stageFertilizer?: Record<string, string>;
+  pestWatch?: string[];
+  diseaseWatch?: string[];
+  harvestSigns?: string;
+  yieldPotentialTHa?: number;
+  preferredSoilPh?: number[];
+  disclaimer?: string;
+}
+
+/** `GET /weather/advice` — rules over live weather + soil readings. */
+export interface WeatherAdvice {
+  status?: "good" | "caution" | "attention";
+  summary?: Record<string, number | string | null>;
+  advisories: {
+    kind?: string;
+    severity: "danger" | "warning" | "info" | "success";
+    title: string;
+    detail?: string;
+    action?: string;
+  }[];
 }

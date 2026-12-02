@@ -1,10 +1,9 @@
 from typing import Optional
 from fastapi import APIRouter, Depends, UploadFile, File, Form, Header
-from app.core.security import get_current_user, UserToken
+from starlette.concurrency import run_in_threadpool
+from app.core.security import get_current_user, verify_firebase_token_payload, UserToken
 from app.services.disease_service import disease_service
 from app.utils.response import success_response
-from app.core.firebase import firebase_app
-from firebase_admin import auth
 from app.core.logging import logger
 
 router = APIRouter(prefix="/disease", tags=["AI Disease Detection"])
@@ -21,13 +20,14 @@ async def get_optional_user(authorization: Optional[str] = Header(None)) -> Opti
     if token in ["mock_token", "dev_token", "test_token", ""]:
         return UserToken(uid="dev_farmer_123", email="farmer@smartharvest.org", role="FARMER", name="Demo Farmer")
 
-    if not firebase_app:
-        return UserToken(uid=f"user_{token[:8]}", email="farmer@smartharvest.org", role="FARMER", name="Farmer")
-
+    # The shared verifier handles credential-less initialization, caches Google's
+    # certificates, and rejects stale tokens before touching the network. Calling
+    # firebase-admin directly here would stall the event loop on the same metadata
+    # probe that security.py already avoids.
     try:
-        decoded_token = auth.verify_id_token(token)
+        decoded_token = await run_in_threadpool(verify_firebase_token_payload, token)
         return UserToken(
-            uid=decoded_token.get("uid", "anonymous_farmer"),
+            uid=decoded_token.get("uid") or decoded_token.get("sub", "anonymous_farmer"),
             email=decoded_token.get("email", ""),
             role=decoded_token.get("role", "FARMER"),
             name=decoded_token.get("name", "Farmer")

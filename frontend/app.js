@@ -386,17 +386,36 @@ function showToast(message) {
   setTimeout(() => toast.classList.remove("show"), 3500);
 }
 
-async function apiFetch(endpoint, options = {}) {
+async function _getAuthToken(forceRefresh = false) {
+  // Prefer a live Firebase ID token; fall back to any stored token (demo mode).
+  try {
+    const FB = window.SmartHarvestFB;
+    if (FB && typeof FB.getIdToken === "function") {
+      const t = await FB.getIdToken(forceRefresh);
+      if (t) { state.authToken = t; return t; }
+    }
+  } catch (_) { /* fall through to stored token */ }
+  return state.authToken || "";
+}
+
+async function apiFetch(endpoint, options = {}, _retried = false) {
   const url = `${state.apiBaseUrl}${endpoint}`;
-  const headers = options.headers || {};
-  if (state.authToken) {
-    headers["Authorization"] = `Bearer ${state.authToken}`;
-  }
+  const headers = { ...(options.headers || {}) };
+  const token = await _getAuthToken(_retried);
+  if (token) headers["Authorization"] = `Bearer ${token}`;
   try {
     const response = await fetch(url, { ...options, headers });
+    if (response.status === 401 && !_retried) {
+      // Token likely expired — force-refresh once and retry.
+      return apiFetch(endpoint, options, true);
+    }
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
-      throw new Error(errorData.detail || errorData.message || `HTTP ${response.status}`);
+      const msg = errorData.detail || errorData.message || `HTTP ${response.status}`;
+      if (response.status === 401) {
+        showToast("Session expired — please sign in again.");
+      }
+      throw new Error(msg);
     }
     const json = await response.json();
     return json.data !== undefined ? json.data : json;
@@ -1041,6 +1060,14 @@ function initNdviMap() {
 /**
  * Updates all NDVI stats bars and text elements from the API response.
  */
+/** Map a mean NDVI value to a health band (per spec thresholds). */
+function ndviHealthBand(mean) {
+  if (mean < 0.2) return { label: "Poor", cls: "badge-danger", color: "var(--danger)" };
+  if (mean < 0.4) return { label: "Moderate stress", cls: "badge-warn", color: "var(--warn)" };
+  if (mean <= 0.6) return { label: "Healthy", cls: "badge-good", color: "var(--good)" };
+  return { label: "Very healthy", cls: "badge-good", color: "var(--good)" };
+}
+
 function updateNdviStats(data) {
   const mean = data.meanNDVI ?? data.mean_ndvi ?? 0;
   const healthy = data.healthyPercent ?? data.healthy_pct ?? 0;
@@ -1064,10 +1091,18 @@ function updateNdviStats(data) {
   if (stressBar) stressBar.style.width = `${stress}%`;
 
   // Dashboard home NDVI summary
+  const band = ndviHealthBand(mean);
   if ($("#homeMeanNdvi")) $("#homeMeanNdvi").textContent = mean.toFixed(2);
   if ($("#homeMeanNdvi2")) $("#homeMeanNdvi2").textContent = `Mean NDVI: ${mean.toFixed(2)}`;
-  if ($("#homeHealthyPct")) $("#homeHealthyPct").textContent = `${healthy}% Healthy Vigor`;
-  if ($("#homeHealthyPct2")) $("#homeHealthyPct2").textContent = `${healthy}%`;
+  if ($("#homeHealthyPct")) {
+    $("#homeHealthyPct").textContent = band.label;
+    $("#homeHealthyPct").style.color = band.color;
+    $("#homeHealthyPct").style.fontSize = "1.15rem";
+  }
+  if ($("#homeHealthyPct2")) {
+    $("#homeHealthyPct2").textContent = band.label;
+    $("#homeHealthyPct2").className = `ndvi-pct badge ${band.cls}`;
+  }
   if ($("#homeNdviBar")) $("#homeNdviBar").style.width = `${Math.min(100, Math.max(0, mean * 100))}%`;
 }
 
@@ -1526,7 +1561,6 @@ async function refreshNdvi() {
 function saveSettings(event) {
   event.preventDefault();
   state.apiBaseUrl = $("#apiBaseUrl").value.replace(/\/$/, "");
-  state.authToken = $("#authToken").value.trim();
   if ($("#googleMapsApiKey")) {
     state.googleMapsApiKey = $("#googleMapsApiKey").value.trim();
     localStorage.setItem("smartHarvestGoogleMapsKey", state.googleMapsApiKey);
@@ -1535,7 +1569,6 @@ function saveSettings(event) {
   state.weatherLon = $("#weatherLon").value;
 
   localStorage.setItem("smartHarvestApiBaseUrl", state.apiBaseUrl);
-  localStorage.setItem("smartHarvestAuthToken", state.authToken);
   localStorage.setItem("smartHarvestWeatherLat", state.weatherLat);
   localStorage.setItem("smartHarvestWeatherLon", state.weatherLon);
   showToast("Settings saved.");
@@ -1687,7 +1720,9 @@ function initFieldMap() {
     if (!state._esriTileErrorShown) {
       state._esriTileErrorShown = true;
       console.warn("[Smart Harvest] Satellite tile failed to load — check internet connection.");
-      showToast("Satellite imagery unavailable. Switched to standard map.");
+      // Only notify the user while they are actually viewing the Field Map.
+      const fieldsActive = document.getElementById("fields")?.classList.contains("active");
+      if (fieldsActive) showToast("Satellite imagery unavailable. Switched to standard map.");
       map.removeLayer(esriSat);
       osm.addTo(map);
     }
@@ -1928,6 +1963,20 @@ function resetBoundary() {
   showToast("Field boundary reset.");
 }
 
+/** Single source of truth for the selected field name shown across the app. */
+function getSelectedFarm() {
+  return state.farms.find(f => f.id === state.selectedFarmId) || state.farms[0] || null;
+}
+
+function updateSelectedFieldUI() {
+  const farm = getSelectedFarm();
+  const name = farm ? (farm.name || farm.farmName || `Field #${farm.id}`) : "No fields registered";
+  const topBar = $("#topBarFieldName");
+  if (topBar) topBar.textContent = name;
+  const subtitle = $("#homeSubtitle");
+  if (subtitle) subtitle.textContent = `Real-time crop intelligence & satellite telemetry — ${name}`;
+}
+
 async function loadFarms() {
   try {
     const data = await apiFetch("/api/v1/farms");
@@ -1962,6 +2011,7 @@ async function loadFarms() {
         state.weatherLat = String(sel.latitude);
         state.weatherLon = String(sel.longitude);
       }
+      updateSelectedFieldUI();
 
       renderFarms();
     } else {
@@ -2393,7 +2443,35 @@ function bindEvents() {
  * Loads all dashboard data for the currently selected farm.
  * Called after login + farm list load, or after switching farms.
  */
+/** Settings extras: masked Maps key toggle + live auth-status chip. */
+function initSettingsExtras() {
+  const keyInput = $("#googleMapsApiKey");
+  const keyToggle = $("#mapsKeyToggle");
+  if (keyInput && keyToggle) {
+    keyToggle.addEventListener("click", () => {
+      const hidden = keyInput.type === "password";
+      keyInput.type = hidden ? "text" : "password";
+      keyToggle.textContent = hidden ? "Hide" : "Show";
+    });
+  }
+  updateAuthChip();
+}
+
+function updateAuthChip() {
+  const chip = $("#authStatusChip");
+  if (!chip) return;
+  const user = state.firebaseUser;
+  if (user && (user.email || user.phoneNumber)) {
+    chip.textContent = `Signed in as ${user.email || user.phoneNumber}`;
+    chip.className = "badge badge-good";
+  } else {
+    chip.textContent = "Not signed in";
+    chip.className = "badge badge-warn";
+  }
+}
+
 async function loadDashboard() {
+  updateAuthChip();
   if (state._dashboardLoaded && state.selectedFarmId) {
     // Just refresh data, farms already loaded
     await Promise.allSettled([
@@ -2428,10 +2506,10 @@ async function loadDashboard() {
 
 function init() {
   if ($("#apiBaseUrl")) $("#apiBaseUrl").value = state.apiBaseUrl;
-  if ($("#authToken")) $("#authToken").value = state.authToken;
   if ($("#googleMapsApiKey")) $("#googleMapsApiKey").value = state.googleMapsApiKey;
   if ($("#weatherLat")) $("#weatherLat").value = state.weatherLat;
   if ($("#weatherLon")) $("#weatherLon").value = state.weatherLon;
+  initSettingsExtras();
   setDefaultDates();
   bindEvents();
   // NOTE: Do NOT call initFieldMap() here.
@@ -2889,6 +2967,17 @@ async function initSoilIoT() {
     // Backend unavailable — render demo sensor values
     renderSoilReadings(SOIL_DEFAULTS);
     console.info("[Smart Harvest] IoT API unavailable — using demo sensor readings.");
+  }
+
+  // Auto-refresh sensor readings every 60s while the app is open
+  if (!state._sensorTimer) {
+    state._sensorTimer = setInterval(async () => {
+      try {
+        const d = await apiFetch(`/api/v1/iot/latest?lat=${latParam}&lon=${lonParam}`);
+        renderSoilReadings(d);
+        if (Array.isArray(d.advisories) && d.advisories.length) renderSoilAdvisories(d.advisories);
+      } catch (_) { /* keep last known values */ }
+    }, 60000);
   }
 
   // Refresh button handler

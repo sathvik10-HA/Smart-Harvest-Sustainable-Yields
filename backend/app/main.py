@@ -24,6 +24,7 @@ from app.api.routes import (
     sentinel_routes,
     gee_routes,
     chatbot,
+    yield_routes,
 )
 
 app = FastAPI(
@@ -100,6 +101,7 @@ app.include_router(iot.router, prefix=api_prefix)
 app.include_router(sentinel_routes.router, prefix=api_prefix)
 app.include_router(gee_routes.router, prefix=api_prefix)
 app.include_router(chatbot.router, prefix=api_prefix)
+app.include_router(yield_routes.router, prefix=api_prefix)
 
 # Static file server for Sentinel-2 NDVI outputs
 sentinel_output_dir = os.path.join(os.path.dirname(__file__), "static", "sentinel_output")

@@ -43,7 +43,10 @@ class OpenWeatherClient:
                             "timestamp": datetime.datetime.now(datetime.timezone.utc).isoformat()
                         }
             except Exception as e:
-                logger.error(f"OpenWeatherMap API request failed: {e}. Returning fallback weather data.")
+                # Timeout exceptions stringify to an empty string, which made this
+                # line read "failed: ." with no reason at all.
+                reason = repr(e) or type(e).__name__
+                logger.error(f"OpenWeatherMap API request failed: {reason}. Returning fallback weather data.")
 
         # Structured realistic weather fallback when API key is unconfigured
         return {

@@ -1,7 +1,7 @@
 import os
 import datetime
 from typing import Dict, Any, List, Optional
-from app.core.firebase import firebase_app
+from app.core.firebase import admin_sdk_has_credential, firebase_app
 from app.core.logging import logger
 
 # In-memory storage fallback when Firebase Admin service account is not provided
@@ -38,14 +38,15 @@ class FirestoreManager:
 
     def __init__(self):
         self._db = None
-        from app.core.config import settings
-        cred_path = settings.FIREBASE_CREDENTIALS_PATH
-        has_creds = (cred_path and os.path.exists(cred_path)) or (settings.FIREBASE_PRIVATE_KEY and settings.FIREBASE_CLIENT_EMAIL)
-
-        if firebase_app and has_creds:
+        # Only ask Firestore for a client when the app really holds a service-account
+        # key. Presence of a key file on disk is not enough (wrong project, or a path
+        # that does not resolve), and `app.credential is not None` does not either:
+        # initialize_app() substitutes ApplicationDefault, which is resolved lazily by
+        # firestore.client() through ~12s of Compute Engine metadata probing.
+        if admin_sdk_has_credential(firebase_app):
             try:
                 from firebase_admin import firestore
-                self._db = firestore.client()
+                self._db = firestore.client(app=firebase_app)
                 logger.info("Firestore client connected successfully using Admin credentials.")
             except Exception as e:
                 logger.warning(f"Could not connect to Firestore client: {e}. Using in-memory fallback store.")

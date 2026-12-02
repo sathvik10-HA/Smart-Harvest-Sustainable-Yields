@@ -15,6 +15,7 @@ import type {
   BoundaryRecord,
   ChatReply,
   Crop,
+  CropGuidance,
   Diagnosis,
   Farm,
   FarmAlert,
@@ -26,14 +27,25 @@ import type {
   NdviAnalysis,
   NdviTimeseriesPoint,
   Recommendation,
+  SeasonComparison,
   SoilReading,
+  WeatherAdvice,
   WeatherReport,
+  YieldBundle,
 } from "./types";
 import type { Lang } from "./translations";
 
 export interface ApiConfig {
   baseUrl: string;
   authToken: string;
+  /**
+   * Fired when the backend answers 401 for the stored token. A Firebase ID
+   * token lives one hour, so the one pasted into Settings always expires
+   * mid-session — and continuing to send it 401s every authenticated screen,
+   * which is worse than sending nothing: the backend serves its local dev user
+   * to a request with no Authorization header when ALLOW_DEV_AUTH is on.
+   */
+  onStaleToken?: () => void;
 }
 
 /** `GET /weather/open-meteo/search` — the client already picks the best match. */
@@ -116,6 +128,7 @@ export function createApi(config: ApiConfig) {
         (typeof body.detail === "string" && body.detail) ||
         (typeof body.message === "string" && body.message) ||
         `Request failed with status ${response.status}`;
+      if (response.status === 401) config.onStaleToken?.();
       throw new ApiError(detail, response.status);
     }
 
@@ -281,21 +294,68 @@ export function createApi(config: ApiConfig) {
     /**
      * `POST /chatbot/ask`.
      *
-     * `history` is sent oldest-first so Gemini sees the whole conversation;
-     * `language` maps to the backend's own locale→language-name table, so a
+     * `history` is sent oldest-first so the LLM sees the whole conversation;
+     * alternating user/assistant roles matter — flattening everything to
+     * "assistant" makes the model mirror its own prior answers back.
+     * `language` maps to the backend's locale→language-name table, so a
      * Kannada session gets a Kannada answer.
      */
-    askChatbot: (message: string, opts: { farmId?: string; history?: string[]; language?: Lang } = {}) =>
+    askChatbot: (message: string, opts: { farmId?: string; history?: { role: "user" | "assistant"; content: string }[]; language?: Lang } = {}) =>
       request<ChatReply>("/api/v1/chatbot/ask", {
         method: "POST",
         body: JSON.stringify({
           message,
           farmId: opts.farmId,
           language: opts.language ?? "en",
-          history: (opts.history ?? []).map((content) => ({ role: "assistant", content })),
+          history: (opts.history ?? []).map((entry) => ({ role: entry.role, content: entry.content })),
         }),
       }),
+
+    /** Last-year vs this-year NDVI for the same calendar window. */
+    seasonComparison: (farmId: string, windowDays = 180) =>
+      request<SeasonComparison>(`/api/v1/gee/ndvi/season/${farmId}?windowDays=${windowDays}`),
+
+    /** Model-driven yield prediction for a farm (gathers NDVI/weather/soil server-side). */
+    predictYield: (farmId: string) =>
+      request<YieldBundle>(`/api/v1/yield/predict/${farmId}`, { method: "POST", body: "{}" }),
+
+    yieldModel: () => request<Record<string, unknown>>("/api/v1/yield/model"),
+
+    yieldHistory: (farmId: string) =>
+      request<{ farmId: string; seasons: YieldSeasonRecord[]; count: number }>(
+        `/api/v1/yield/history/${farmId}`,
+      ).then((raw) => raw?.seasons ?? []),
+
+    recordYield: (farmId: string, actualTHa: number, season?: string) =>
+      request<{ recorded: unknown; training: string }>(`/api/v1/yield/record/${farmId}`, {
+        method: "PUT",
+        body: JSON.stringify({ actualTHa, season }),
+      }),
+
+    /** Per-crop agronomic guidance from the knowledge base. */
+    cropGuidance: (cropType: string) =>
+      request<CropGuidance>(`/api/v1/recommendations/crop/${encodeURIComponent(cropType)}`),
+
+    /** Weather/temperature/soil/rain advice rules for raw coordinates. */
+    weatherAdvice: (lat: number, lon: number, crop?: string) =>
+      withRetry(() =>
+        request<WeatherAdvice>(
+          `/api/v1/weather/advice?lat=${lat}&lon=${lon}` +
+            (crop ? `&crop=${encodeURIComponent(crop)}` : ""),
+        ),
+      ),
   };
+}
+
+/** One season row in the yield history store. */
+export interface YieldSeasonRecord {
+  season?: string;
+  crop?: string;
+  kind: "prediction" | "actual";
+  predictedTHa?: number | null;
+  actualTHa?: number | null;
+  potentialTHa?: number | null;
+  createdAt?: string;
 }
 
 export type Api = ReturnType<typeof createApi>;

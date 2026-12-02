@@ -1,11 +1,25 @@
+import asyncio
 import httpx
 import datetime
-from typing import Dict, Any, List
+import time
+from typing import Any, Dict, List
 from app.core.logging import logger
 
 # ── Open-Meteo API Endpoints (FREE, NO API KEY NEEDED) ──
 GEOCODING_URL = "https://geocoding-api.open-meteo.com/v1/search"
 FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
+
+# ── Upstream call hygiene ──
+# The dashboard, the top-bar pill, the sensors screen and the weather screen all
+# ask for the same coordinates within the same second, and every one of those
+# requests used to open its own TLS connection to api.open-meteo.com — a third
+# party that transiently refuses. Coalescing concurrent duplicates and serving a
+# short-lived cache turns four upstream calls into one. On a 7-day forecast a
+# five-minute window is far inside the data's own resolution, and the report
+# still carries the timestamp of when it was really fetched.
+_FORECAST_TTL_SECONDS = 300
+_forecast_cache: Dict[tuple, tuple] = {}          # key -> (expires_at, report)
+_forecast_pending: Dict[tuple, "asyncio.Task"] = {}  # key -> in-flight fetch
 
 # ── WMO Weather Interpretation Code Table ──
 WMO_CODES: Dict[int, Dict[str, str]] = {
@@ -82,10 +96,44 @@ class OpenMeteoClient:
                     "timezone": best.get("timezone", "auto"),
                 }
         except httpx.RequestError as e:
-            logger.error(f"Geocoding network error for '{location_name}': {e}")
-            raise ConnectionError(f"Network error during geocoding: {e}")
+            reason = repr(e) or type(e).__name__
+            logger.error(f"Geocoding network error for '{location_name}': {reason}")
+            raise ConnectionError(f"Network error during geocoding: {reason}")
 
     async def get_weather(self, lat: float, lon: float, location_name: str = "") -> Dict[str, Any]:
+        """
+        Current conditions + 7-day forecast for a coordinate.
+
+        Concurrent callers asking for the same coordinates share one upstream
+        request, and the result is reused for _FORECAST_TTL_SECONDS.
+        """
+        key = (round(lat, 4), round(lon, 4))
+
+        cached = _forecast_cache.get(key)
+        if cached is not None and time.monotonic() < cached[0]:
+            expires_in = int(cached[0] - time.monotonic())
+            logger.debug(f"[OpenMeteo] serving cached forecast for {key} ({expires_in}s left)")
+            # The cached report carries whoever populated it; keep the caller's
+            # own place label so each screen still names the location it asked for.
+            return {**cached[1], "location": location_name or cached[1].get("location", "")}
+
+        pending = _forecast_pending.get(key)
+        if pending is not None:
+            return await pending
+
+        task = asyncio.create_task(self._fetch_report(lat, lon, location_name, key))
+        _forecast_pending[key] = task
+        try:
+            return await task
+        finally:
+            _forecast_pending.pop(key, None)
+
+    async def _fetch_report(self, lat: float, lon: float, location_name: str, key: tuple) -> Dict[str, Any]:
+        report = await self._build_report(lat, lon, location_name)
+        _forecast_cache[key] = (time.monotonic() + _FORECAST_TTL_SECONDS, report)
+        return report
+
+    async def _build_report(self, lat: float, lon: float, location_name: str = "") -> Dict[str, Any]:
         """
         Fetch current weather + 7-day daily forecast from Open-Meteo.
         Returns a structured dict with current conditions and daily outlook.
@@ -106,8 +154,12 @@ class OpenMeteoClient:
                 
                 data = resp.json()
         except httpx.RequestError as e:
-            logger.error(f"Open-Meteo forecast network error: {e}")
-            raise ConnectionError(f"Network error fetching forecast: {e}")
+            # httpx's timeout exceptions have an empty str(); without repr() the
+            # log read "Open-Meteo forecast network error: " with no reason and
+            # the 502 surfaced to the farmer as a blank message.
+            reason = repr(e) or type(e).__name__
+            logger.error(f"Open-Meteo forecast network error: {reason}")
+            raise ConnectionError(f"Network error fetching forecast: {reason}")
 
         # ── Parse current conditions ──
         current_data = data.get("current", {})

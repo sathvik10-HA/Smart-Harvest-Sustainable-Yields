@@ -5,6 +5,7 @@ from typing import Optional, List, Dict
 from fastapi import Request, Depends, Header
 import jwt
 from cryptography.x509 import load_pem_x509_certificate
+from starlette.concurrency import run_in_threadpool
 
 from app.core.exceptions import UnauthorizedException, ForbiddenException
 from app.core.config import settings
@@ -42,6 +43,49 @@ def _get_google_public_certs() -> Dict[str, str]:
         if _cached_certs:
             return _cached_certs
         raise UnauthorizedException("Could not contact Google Auth servers to verify certificate.")
+
+
+def _admin_sdk_usable() -> bool:
+    """
+    firebase-admin can verify an ID token only when the app was initialized with a
+    service-account certificate. `app.credential is not None` is not the test:
+    initialize_app() substitutes a lazily-resolved ApplicationDefault credential when
+    no key was passed, and verify_id_token() then spends three 3-second probes of the
+    Compute Engine metadata server (~12 seconds) before raising
+    DefaultCredentialsError. Skip it in that case and use the public-cert path below,
+    which caches certificates for an hour.
+    """
+    try:
+        import firebase_admin
+        from firebase_admin import credentials as fb_credentials
+        if not firebase_admin._apps:
+            return False
+        app = firebase_admin.get_app()
+        if not isinstance(app.credential, fb_credentials.Certificate):
+            return False
+        # And only when that key is for *this* project: a key from another project
+        # would make verify_id_token reject valid tokens for the project the frontend
+        # actually signs users into.
+        return app.project_id == settings.FIREBASE_PROJECT_ID
+    except Exception:
+        return False
+
+
+def _is_expired(token: str) -> bool:
+    """
+    True when the token's own `exp` claim is already in the past.
+
+    The payload is read without signature verification, which is safe here for
+    exactly one reason: the only verdict this can produce is a faster 401. A
+    forged `exp` cannot grant access, because a token that is *not* expired
+    still goes through full verification below.
+    """
+    try:
+        claims = jwt.decode(token, options={"verify_signature": False, "verify_exp": False})
+    except Exception:
+        return False
+    exp = claims.get("exp")
+    return isinstance(exp, (int, float)) and exp <= time.time()
 
 
 class UserToken:
@@ -87,11 +131,15 @@ def verify_firebase_token_payload(token: str) -> dict:
             }
         raise UnauthorizedException("Dev/mock tokens are not accepted in production mode.")
 
-    # 1. Try Firebase Admin SDK first (if initialized with service account credentials)
+    # 0. Reject a stale token before spending any network time on it. Browsers
+    #    happily keep an expired ID token for hours after Firebase minted it.
+    if _is_expired(token):
+        raise UnauthorizedException("Firebase ID token has expired. Please log in again.")
+
+    # 1. Try Firebase Admin SDK first (only when it holds a real credential)
     try:
-        import firebase_admin
         from firebase_admin import auth as fb_auth
-        if firebase_admin._apps:
+        if _admin_sdk_usable():
             return fb_auth.verify_id_token(token)
     except Exception as e:
         err_type = type(e).__name__
@@ -104,6 +152,28 @@ def verify_firebase_token_payload(token: str) -> dict:
             logger.debug(f"firebase_admin verification fell through ({err_type}): {e}")
 
     # 2. Standalone verification using Google's public x509 certs & PyJWT
+    #
+    # The certificate fetch is separated from the signature check on purpose: the
+    # only failure that may turn into a dev fallback is "Google's certificate
+    # endpoint was unreachable". A token that is *rejected* after the certificates
+    # were fetched is a definitive verdict, and falling back there would hand a
+    # forged JWT full access to the dev user whenever ALLOW_DEV_AUTH is true.
+    try:
+        certs = _get_google_public_certs()
+    except UnauthorizedException as fetch_error:
+        if not dev_allowed:
+            raise
+        logger.warning(
+            f"Google certificates unreachable ({fetch_error}); using dev fallback user "
+            "because ALLOW_DEV_AUTH is enabled."
+        )
+        return {
+            "uid": f"user_{token[:8]}",
+            "email": "devuser@smartharvest.org",
+            "role": "FARMER",
+            "name": "Dev Farmer",
+        }
+
     try:
         unverified_headers = jwt.get_unverified_header(token)
         kid = unverified_headers.get("kid")
@@ -112,7 +182,6 @@ def verify_firebase_token_payload(token: str) -> dict:
         if alg != "RS256":
             raise UnauthorizedException(f"Invalid token algorithm: expected RS256, got {alg}")
 
-        certs = _get_google_public_certs()
         if not kid or kid not in certs:
             raise UnauthorizedException("Invalid token: signing key ID (kid) not recognized by Google.")
 
@@ -144,11 +213,9 @@ def verify_firebase_token_payload(token: str) -> dict:
         raise UnauthorizedException(f"Token issuer mismatch. Expected project '{project_id}'.")
     except jwt.InvalidTokenError as e:
         raise UnauthorizedException(f"Invalid Firebase ID token: {str(e)}")
+    except UnauthorizedException:
+        raise
     except Exception as e:
-        if dev_allowed and token.startswith("eyJ"):
-            # If network failed but dev allowed, fallback
-            logger.warning(f"Token verification fallback in dev mode: {e}")
-            return {"uid": f"user_{token[:8]}", "email": "devuser@smartharvest.org", "role": "FARMER", "name": "Dev Farmer"}
         raise UnauthorizedException(f"Authentication token verification failed: {str(e)}")
 
 
@@ -177,7 +244,11 @@ async def get_current_user(
         raise UnauthorizedException("Empty bearer token.")
 
     # ── Verify Token ─────────────────────────────────────────────────
-    payload = verify_firebase_token_payload(token)
+    # Certificate fetching is blocking (urllib + firebase-admin) and FastAPI
+    # runs this dependency on the event loop. Left there, one slow auth call
+    # freezes every concurrent request — the weather client's 10s connect
+    # timeouts were firing while auth sat probing the metadata server.
+    payload = await run_in_threadpool(verify_firebase_token_payload, token)
     uid = payload.get("uid") or payload.get("sub") or "unknown_user"
     email = payload.get("email", "")
     role = payload.get("role", "FARMER")
