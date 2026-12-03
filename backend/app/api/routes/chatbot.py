@@ -16,7 +16,7 @@ browser (Web Speech API) so no extra backend service is required.
 
 import datetime
 import logging
-from typing import Optional, List
+from typing import Literal, Optional, List
 
 from fastapi import APIRouter, Depends
 from fastapi.responses import JSONResponse
@@ -46,7 +46,7 @@ LANGUAGE_NAMES = {
 # ── Schemas ─────────────────────────────────────────────────────────────
 
 class ChatMessage(BaseModel):
-    role: str = Field(..., description="'user' or 'assistant'")
+    role: Literal["user", "assistant"] = Field(..., description="'user' or 'assistant'")
     content: str = Field(..., description="Message text")
 
 
@@ -163,7 +163,7 @@ async def _call_openrouter(system_prompt: str, messages: list, user_msg: str) ->
     """OpenAI-compatible chat via OpenRouter. Key may live in either env var."""
     import httpx
 
-    key = settings.OPENROUTER_API_KEY or settings.ANTHROPIC_API_KEY
+    key = settings.OPENROUTER_API_KEY
     if not key:
         return None
 
@@ -232,11 +232,60 @@ async def _call_gemini(system_prompt: str, messages: list, user_msg: str) -> Opt
     return None
 
 
+async def _call_anthropic(system_prompt: str, messages: list, user_msg: str) -> Optional[str]:
+    """Anthropic Messages API fallback for deployments with a direct key."""
+    import httpx
+
+    key = settings.ANTHROPIC_API_KEY
+    if not key:
+        return None
+
+    contents = [
+        {"role": m.get("role", "user"), "content": m.get("content", "")}
+        for m in messages[-10:]
+    ]
+    contents.append({"role": "user", "content": user_msg})
+
+    try:
+        async with httpx.AsyncClient(timeout=30) as client:
+            resp = await client.post(
+                "https://api.anthropic.com/v1/messages",
+                headers={
+                    "x-api-key": key,
+                    "anthropic-version": "2023-06-01",
+                    "content-type": "application/json",
+                },
+                json={
+                    "model": "claude-3-5-haiku-latest",
+                    "max_tokens": 1024,
+                    "temperature": 0.7,
+                    "system": system_prompt,
+                    "messages": contents,
+                },
+            )
+            if resp.status_code == 200:
+                blocks = resp.json().get("content", [])
+                text = "".join(
+                    block.get("text", "")
+                    for block in blocks
+                    if block.get("type") == "text"
+                ).strip()
+                if text:
+                    return text
+            logger.warning(f"[Chatbot] Anthropic API error {resp.status_code}: {resp.text[:200]}")
+    except Exception as e:
+        logger.warning(f"[Chatbot] Anthropic API call failed: {e}")
+    return None
+
+
 async def _call_llm(system_prompt: str, messages: list, user_msg: str) -> tuple[str, str]:
     """Try each configured provider in order; return (reply, provider)."""
     reply = await _call_openrouter(system_prompt, messages, user_msg)
     if reply:
         return reply, f"openrouter:{settings.CHAT_MODEL}"
+    reply = await _call_anthropic(system_prompt, messages, user_msg)
+    if reply:
+        return reply, "anthropic:claude-3-5-haiku-latest"
     reply = await _call_gemini(system_prompt, messages, user_msg)
     if reply:
         return reply, "gemini"
