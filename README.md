@@ -97,6 +97,24 @@ Coverage recomputes automatically and every picker picks it up.
 
 ## Testing
 
+### Firebase Security Rules
+
+Run the ownership checks against the local Auth, Firestore, and Storage
+emulators from the repository root. This uses a demo project and does not
+deploy rules or access production data:
+
+```powershell
+npx -y firebase-tools@latest emulators:exec --only auth,firestore,storage --project demo-smart-harvest 'node backend/tests/firebase-rules-smoke-test.cjs'
+```
+
+Only deploy the rules after reviewing them and confirming the emulator tests
+pass.
+
+Client-side writes to farm and sensor data are intentionally denied; those
+operations should go through the FastAPI backend. Firebase Admin SDK calls
+from the backend bypass Firestore and Storage Security Rules, so backend
+authentication and ownership checks remain necessary.
+
 ```powershell
 cd backend
 ..\venv\Scripts\activate

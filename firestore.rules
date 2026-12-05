@@ -2,8 +2,151 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
+    // Assumed client data model:
+    // - users/{uid}: private profile; userId is the Firebase Auth UID.
+    // - farmers/{uid}: private farmer profile; farmerId and userId are the UID.
+    // - Other root documents may be read only when their userId is the caller.
+    //   Domain writes are handled by the trusted backend (Admin SDK).
+    // - User profiles cannot be listed; farmer queries must be owner-filtered.
+    // - Clients cannot write farm/domain data directly.
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && userId is string &&
+        request.auth.uid == userId;
+    }
+
+    function uidUnchanged(field, expectedUid) {
+      return request.resource.data[field] == expectedUid;
+    }
+
+    function uidNotModified(field) {
+      return request.resource.data[field] == resource.data[field];
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function isValidPhotoURL(value) {
+      return value is string && value.size() <= 2048 &&
+        (value == '' || value.matches('^https://.*$'));
+    }
+
+    function isValidUser(userId) {
+      let data = request.resource.data;
+      return hasRequiredFields([
+          'userId', 'email', 'displayName', 'phone', 'role',
+          'preferredLanguage', 'photoURL', 'createdAt', 'updatedAt'
+        ]) &&
+        hasOnlyAllowedFields([
+          'userId', 'email', 'displayName', 'phone', 'role',
+          'preferredLanguage', 'photoURL', 'createdAt', 'updatedAt'
+        ]) &&
+        uidUnchanged('userId', userId) &&
+        data.email is string && data.email.size() <= 254 &&
+        data.email == request.auth.token.get('email', '') &&
+        data.displayName is string && data.displayName.size() <= 100 &&
+        data.phone is string && data.phone.size() <= 32 &&
+        data.role == 'FARMER' &&
+        data.preferredLanguage is string &&
+        data.preferredLanguage.size() >= 2 &&
+        data.preferredLanguage.size() <= 16 &&
+        isValidPhotoURL(data.photoURL) &&
+        data.createdAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidFarmer(farmerId) {
+      let data = request.resource.data;
+      return hasRequiredFields([
+          'farmerId', 'userId', 'fullName', 'phone', 'address',
+          'state', 'district', 'village', 'totalFarms', 'totalAreaHa',
+          'primaryCrop', 'experienceYears', 'createdAt', 'updatedAt'
+        ]) &&
+        hasOnlyAllowedFields([
+          'farmerId', 'userId', 'fullName', 'phone', 'address',
+          'state', 'district', 'village', 'totalFarms', 'totalAreaHa',
+          'primaryCrop', 'experienceYears', 'createdAt', 'updatedAt'
+        ]) &&
+        uidUnchanged('farmerId', farmerId) &&
+        uidUnchanged('userId', request.auth.uid) &&
+        data.fullName is string && data.fullName.size() <= 120 &&
+        data.phone is string && data.phone.size() <= 32 &&
+        data.address is string && data.address.size() <= 500 &&
+        data.state is string && data.state.size() <= 100 &&
+        data.district is string && data.district.size() <= 100 &&
+        data.village is string && data.village.size() <= 100 &&
+        data.totalFarms is int &&
+        data.totalFarms >= 0 && data.totalFarms <= 100000 &&
+        data.totalAreaHa is number &&
+        data.totalAreaHa >= 0 && data.totalAreaHa <= 1000000000 &&
+        data.primaryCrop is string && data.primaryCrop.size() <= 100 &&
+        data.experienceYears is int &&
+        data.experienceYears >= 0 && data.experienceYears <= 100 &&
+        data.createdAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+        isValidUser(userId) &&
+        request.resource.data.createdAt == request.time;
+
+      allow update: if isOwner(userId) &&
+        isValidUser(userId) &&
+        uidNotModified('userId') &&
+        request.resource.data.role == resource.data.role &&
+        request.resource.data.createdAt == resource.data.createdAt;
+
+      allow delete: if false;
+    }
+
+    match /farmers/{farmerId} {
+      // The path check permits a safe lookup of a not-yet-created own profile.
+      allow get: if isOwner(farmerId);
+      allow list: if isAuthenticated() &&
+        resource.data.keys().hasAll(['userId']) &&
+        isOwner(resource.data.userId);
+
+      allow create: if isOwner(farmerId) &&
+        isValidFarmer(farmerId) &&
+        request.resource.data.createdAt == request.time;
+
+      allow update: if isOwner(farmerId) &&
+        resource.data.userId == request.auth.uid &&
+        isValidFarmer(farmerId) &&
+        uidNotModified('farmerId') &&
+        uidNotModified('userId') &&
+        request.resource.data.createdAt == resource.data.createdAt;
+
+      allow delete: if false;
+    }
+
+    // Client-side domain reads are restricted to documents explicitly owned
+    // by the caller. Writes for these collections are intentionally denied;
+    // trusted FastAPI/Admin SDK operations bypass Firestore rules.
+    match /{collection}/{documentId} {
+      allow get, list: if collection != 'users' &&
+        collection != 'farmers' &&
+        isAuthenticated() &&
+        resource.data.keys().hasAll(['userId']) &&
+        isOwner(resource.data.userId);
+    }
+
+    // Explicit default deny for every path not allowed above.
     match /{document=**} {
-      allow read, write: if request.auth != null;
+      allow read, write: if false;
     }
   }
 }

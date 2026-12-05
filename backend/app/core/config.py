@@ -16,6 +16,7 @@ class Settings(BaseSettings):
     FIREBASE_PRIVATE_KEY: str = ""
     FIREBASE_CLIENT_EMAIL: str = ""
     FIREBASE_STORAGE_BUCKET: str = "smart-harvest-4cba4.firebasestorage.app"
+
     # Relative paths resolve against the backend/ root (see core/firebase.py).
     # The key file must be found: an app initialized without a credential makes
     # every token verification probe the GCE metadata server for ~12s.

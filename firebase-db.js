@@ -5,7 +5,7 @@
 // collections. Uses the Firebase JS SDK modular API.
 // ═══════════════════════════════════════════════════════════════════════════
 
-import { db } from "./firebase-config.js";
+import { auth, db } from "./firebase-config.js";
 import {
   collection,
   doc,
@@ -20,6 +20,7 @@ import {
   orderBy,
   limit,
   onSnapshot,
+  runTransaction,
   serverTimestamp,
   Timestamp,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -61,6 +62,26 @@ async function setDocument(collectionName, docId, data) {
     updatedAt: serverTimestamp(),
   }, { merge: true });
   return { id: docId, ...data };
+}
+
+async function upsertProfileDocument(collectionName, docId, data) {
+  if (!db) throw new Error("Firestore not initialized");
+  const ref = doc(db, collectionName, docId);
+  let savedData;
+
+  await runTransaction(db, async (transaction) => {
+    const snapshot = await transaction.get(ref);
+    savedData = {
+      ...data,
+      createdAt: snapshot.exists()
+        ? snapshot.data().createdAt
+        : serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    };
+    transaction.set(ref, savedData, { merge: true });
+  });
+
+  return { id: docId, ...savedData };
 }
 
 /**
@@ -130,9 +151,12 @@ async function queryByUser(collectionName, userId, sortField = "createdAt", maxR
  */
 async function queryByFarm(collectionName, farmId, sortField = "createdAt", maxResults = 100) {
   if (!db) return [];
+  const userId = auth?.currentUser?.uid;
+  if (!userId) throw new Error("A signed-in Firebase user is required to query farm data.");
   const q = query(
     collection(db, collectionName),
     where("farmId", "==", farmId),
+    where("userId", "==", userId),
     orderBy(sortField, "desc"),
     limit(maxResults)
   );
@@ -146,7 +170,7 @@ async function queryByFarm(collectionName, farmId, sortField = "createdAt", maxR
 // ═══════════════════════════════════════════════════════════════════════════
 
 async function createOrUpdateUser(userId, userData) {
-  return setDocument(COLLECTIONS.USERS, userId, {
+  return upsertProfileDocument(COLLECTIONS.USERS, userId, {
     userId,
     email:             userData.email || "",
     displayName:       userData.displayName || "",
@@ -154,7 +178,6 @@ async function createOrUpdateUser(userId, userData) {
     role:              userData.role || "FARMER",
     preferredLanguage: userData.preferredLanguage || "en",
     photoURL:          userData.photoURL || "",
-    createdAt:         userData.createdAt || serverTimestamp(),
   });
 }
 
@@ -168,7 +191,7 @@ async function getUserProfile(userId) {
 // ═══════════════════════════════════════════════════════════════════════════
 
 async function createOrUpdateFarmer(farmerId, farmerData) {
-  return setDocument(COLLECTIONS.FARMERS, farmerId, {
+  return upsertProfileDocument(COLLECTIONS.FARMERS, farmerId, {
     farmerId,
     userId:          farmerData.userId || "",
     fullName:        farmerData.fullName || "",
@@ -181,7 +204,6 @@ async function createOrUpdateFarmer(farmerId, farmerData) {
     totalAreaHa:     farmerData.totalAreaHa || 0,
     primaryCrop:     farmerData.primaryCrop || "",
     experienceYears: farmerData.experienceYears || 0,
-    createdAt:       farmerData.createdAt || serverTimestamp(),
   });
 }
 
@@ -247,9 +269,12 @@ async function getSensorHistory(farmId, maxResults = 50) {
  */
 function onSensorDataUpdate(farmId, callback) {
   if (!db) return () => {};
+  const userId = auth?.currentUser?.uid;
+  if (!userId) throw new Error("A signed-in Firebase user is required to listen to sensor data.");
   const q = query(
     collection(db, COLLECTIONS.SENSOR_DATA),
     where("farmId", "==", farmId),
+    where("userId", "==", userId),
     orderBy("createdAt", "desc"),
     limit(5)
   );
